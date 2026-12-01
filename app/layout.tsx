@@ -2,8 +2,8 @@ import 'css/tailwind.css'
 import 'pliny/search/algolia.css'
 import 'remark-github-blockquote-alert/alert.css'
 // 中文衬线：本机（及多数 Windows）没有可用的宋体回退，必须自托管
+// 只保留 400 常规字重（500 字重另 1.5MB，去掉可显著加快首屏字体加载）
 import '@fontsource/noto-serif-sc/400.css'
-import '@fontsource/noto-serif-sc/500.css'
 
 import { SearchProvider, SearchConfig } from 'pliny/search'
 import Header from '@/components/Header'

@@ -347,12 +347,12 @@ html.light {
     }
     & :where(h1, h2) {
       font-family: var(--font-serif);
-      font-weight: 500;
+      font-weight: 400;
       letter-spacing: 0;
     }
     & h3 {
       font-family: var(--font-serif);
-      font-weight: 500;
+      font-weight: 400;
     }
     & :where(code):not(pre code) {
       color: var(--color-dream-600);

@@ -184,7 +184,7 @@ export default function MusicPlayer({ tracks }: { tracks: Track[] }) {
 
   return (
     <>
-      <audio ref={audioRef} preload="auto">
+      <audio ref={audioRef} preload="none">
         <track kind="captions" />
       </audio>
 
