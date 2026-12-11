@@ -29,6 +29,7 @@ const SITE_PORT = Number(process.env.SITE_PORT || 3000)
 const app = express()
 app.use(express.json({ limit: '2mb' }))
 app.use(express.static(path.join(__dirname, 'public')))
+app.use('/photos', express.static(PHOTO_DIR))
 
 // ---------- 通用 ----------
 

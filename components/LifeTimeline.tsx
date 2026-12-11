@@ -4,110 +4,128 @@ import Link from '@/components/Link'
 import { groupByYear, shortDateTime, MOOD_TONE, KIND_LABEL, type LifeEntry } from '@/lib/life'
 import { useDreamUnlocked } from '@/components/useDreamUnlocked'
 
+type YearGroup = { year: string | number; items: LifeEntry[] }
+
+function Keyhole({ className = '' }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.6}
+      strokeLinecap="round"
+      className={className}
+    >
+      <circle cx="12" cy="9.4" r="3.3" />
+      <path d="M12 12.7v6.6" />
+    </svg>
+  )
+}
+
 export default function LifeTimeline({ entries }: { entries: LifeEntry[] }) {
-  const groups = groupByYear(entries)
   const unlocked = useDreamUnlocked()
+  const groups = groupByYear(entries) as unknown as YearGroup[]
+
+  if (!groups.length) {
+    return <p className="text-ink-3 py-16 text-center text-[15px]">还没有记录下的梦。</p>
+  }
 
   return (
-    <div>
+    <div className="relative w-full">
       {groups.map((group) => (
-        <section key={group.year} className="mb-10">
-          <div className="sticky top-16 z-10 flex items-center gap-4 py-3">
-            {/* 雾带遮罩：中间稍实、左右淡出，替代原来的硬黑矩形 */}
-            <span
-              aria-hidden
-              className="pointer-events-none absolute -inset-x-8 inset-y-0 backdrop-blur-sm"
-              style={{
-                background:
-                  'linear-gradient(to right, transparent 0%, var(--color-paper) 12%, var(--color-paper) 88%, transparent 100%)',
-                opacity: 0.6,
-              }}
-            />
-            <span className="text-ink-3 relative font-mono text-[12px] tracking-[0.2em]">
+        <section key={String(group.year)} aria-label={`${group.year} 年`} className="relative">
+          {/* 梦境地层 · 年份层积（无硬底色块，与极光背景自然相融） */}
+          <header className="mb-3 flex items-center gap-4 pt-2 pb-3">
+            <h2 className="text-ink font-serif text-[1.25rem] leading-none tracking-[0.06em] tabular-nums">
               {group.year}
+            </h2>
+            <span
+              aria-hidden="true"
+              className="from-dream-400/45 via-line h-px flex-1 bg-linear-to-r to-transparent"
+            />
+            <span
+              aria-hidden="true"
+              className="relative flex h-[9px] w-[9px] shrink-0 items-center justify-center"
+            >
+              <span className="border-absurd/35 absolute inset-0 rounded-full border" />
+              <span className="bg-absurd h-[4px] w-[4px] rounded-full" />
             </span>
-            <span className="bg-line relative h-px flex-1" />
-            <span className="text-ink-3 relative text-[11px]">{group.items.length} 篇</span>
-          </div>
+            <span className="text-ink-3 text-[13px] tabular-nums">{group.items.length} 个梦</span>
+          </header>
 
-          <ul>
+          <ul className="entries">
             {group.items.map((entry) => {
+              const isLocked = entry.locked === true && !unlocked
               const tone = (entry.mood && MOOD_TONE[entry.mood]) || 'var(--color-ink-3)'
-              const hidden = entry.locked === true && !unlocked
+              const kind = KIND_LABEL[entry.kind ?? 'entry'] ?? '记录'
+
               return (
-                <li key={entry.slug} className="border-line/70 group border-b">
-                  <Link href={`/life/${entry.slug}`} className="flex gap-5 py-7 sm:gap-8">
-                    <div className="text-ink-3 w-12 shrink-0 pt-[6px] font-mono text-[11.5px] tracking-[0.08em] sm:w-14">
+                <li key={entry.slug} className="entry hairline">
+                  <Link
+                    href={`/life/${entry.slug}`}
+                    className={`ink-host group relative flex gap-4 overflow-hidden py-5 transition-colors duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] sm:gap-6 ${
+                      isLocked ? 'bg-dream-500/[0.06]' : ''
+                    }`}
+                  >
+                    <span aria-hidden="true" className="ink-blob" />
+
+                    <time
+                      dateTime={entry.date.replace(' ', 'T')}
+                      className="text-ink-3 mt-1 shrink-0 text-[13px] tabular-nums"
+                    >
                       {shortDateTime(entry.date)}
-                    </div>
+                    </time>
 
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-baseline gap-3">
-                        {hidden ? (
-                          <svg
-                            aria-hidden
-                            viewBox="0 0 16 16"
-                            className="text-dream-500/80 h-[13px] w-[13px] shrink-0 translate-y-[-1px]"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="1.3"
-                          >
-                            <rect x="4" y="7" width="8" height="6" rx="1.5" />
-                            <path d="M5.5 7V5.5a2.5 2.5 0 0 1 5 0V7" />
-                          </svg>
-                        ) : (
-                          <span
-                            aria-hidden
-                            className="inline-block h-[5px] w-[5px] shrink-0 translate-y-[-2px] rounded-full"
-                            style={{ background: tone }}
-                          />
-                        )}
-                        <h3 className="group-hover:text-dream-500 font-serif text-[17px] leading-snug transition-colors duration-300">
-                          {hidden ? '朦胧的梦' : entry.title}
-                        </h3>
-                      </div>
-
-                      {hidden ? (
-                        <p className="text-ink-3 mt-2.5 text-[13px] leading-[1.95] tracking-[0.04em]">
-                          一个被「梦之钥」守护的梦
-                        </p>
+                    <div className="relative min-w-0 flex-1">
+                      {isLocked ? (
+                        <>
+                          <h3 className="text-dream-400 flex items-center gap-2 font-serif text-[17px] leading-snug sm:text-[19px]">
+                            <Keyhole className="h-[13px] w-[13px] shrink-0" />
+                            朦胧的梦
+                          </h3>
+                          <p className="text-ink-3 mt-1.5 text-[15px] leading-relaxed">
+                            这个梦被一把钥匙守着，暂时看不清。
+                          </p>
+                        </>
                       ) : (
                         <>
+                          <h3 className="text-ink group-hover:text-dream-400 font-serif text-[17px] leading-snug transition-colors duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] sm:text-[19px]">
+                            {entry.title}
+                          </h3>
                           {entry.summary ? (
-                            <p className="text-ink-2 mt-2.5 line-clamp-2 text-[13px] leading-[1.95]">
+                            <p className="text-ink-2 mt-1.5 line-clamp-2 text-[15px] leading-relaxed">
                               {entry.summary}
                             </p>
                           ) : null}
-
-                          <div className="text-ink-3 mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11.5px] tracking-[0.04em]">
-                            {entry.kind ? (
-                              <span>{KIND_LABEL[entry.kind] ?? entry.kind}</span>
-                            ) : null}
+                          <div className="text-ink-3 mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] tabular-nums">
+                            <span>{kind}</span>
                             {entry.mood ? (
                               <>
-                                <span className="opacity-40">·</span>
-                                <span>{entry.mood}</span>
+                                <span aria-hidden="true" className="opacity-40">
+                                  ·
+                                </span>
+                                <span className="inline-flex items-center gap-1.5">
+                                  <span
+                                    aria-hidden="true"
+                                    className="h-[5px] w-[5px] rounded-full"
+                                    style={{ background: tone }}
+                                  />
+                                  {entry.mood}
+                                </span>
                               </>
                             ) : null}
                             {entry.place ? (
                               <>
-                                <span className="opacity-40">·</span>
+                                <span aria-hidden="true" className="opacity-40">
+                                  ·
+                                </span>
                                 <span>{entry.place}</span>
-                              </>
-                            ) : null}
-                            {entry.weather ? (
-                              <>
-                                <span className="opacity-40">·</span>
-                                <span>{entry.weather}</span>
                               </>
                             ) : null}
                           </div>
                         </>
                       )}
-                    </div>
-
-                    <div className="text-ink-3 hidden shrink-0 items-center pt-1 transition-transform duration-300 group-hover:translate-x-1 sm:flex">
-                      <span aria-hidden>→</span>
                     </div>
                   </Link>
                 </li>

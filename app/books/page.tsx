@@ -5,21 +5,23 @@ import { getBooks } from '@/lib/books.server'
 
 export const metadata: Metadata = {
   title: '书架',
+  description: '书脊的颜色、厚度与高度，记录着每一次阅读留下的体温。',
 }
 
 export default function BooksPage() {
   const books = getBooks()
-  const count = (status: string) => books.filter((b) => b.status === status).length
+
+  const finished = books.filter((book) => book.status === 'done').length
+  const reading = books.filter((book) => book.status === 'reading').length
+  const wishlist = Math.max(books.length - finished - reading, 0)
 
   return (
-    <PageHeader eyebrow="BOOKS" title="书架" desc="读过的书，和正在读的。读得慢，但不着急。">
-      <div className="hairline mb-10 flex items-baseline justify-between py-4">
-        <p className="text-ink-3 text-[11.5px] tracking-[0.14em]">
-          {books.length} 本 · 读完 {count('done')} · 在读 {count('reading')} · 想读 {count('wish')}
-        </p>
-        <p className="text-ink-3 hidden text-[11.5px] tracking-[0.06em] sm:block">
-          点一下书脊，看当时的批注
-        </p>
+    <PageHeader title="书架" desc="读过的、正在读的、还没翻开的，都依次立在同一条光里。">
+      <div className="border-line mb-10 flex flex-wrap items-baseline gap-x-7 gap-y-2 border-t border-b py-4 text-[13px] tabular-nums">
+        <span className="text-ink">共 {books.length} 本</span>
+        <span className="text-ink-3">读完 {finished}</span>
+        <span className="text-ink-3">在读 {reading}</span>
+        <span className="text-ink-3">想读 {wishlist}</span>
       </div>
 
       <Bookshelf books={books} />

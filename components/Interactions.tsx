@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react'
 import {
   addInteraction,
   deleteInteraction,
@@ -20,17 +20,128 @@ const INVITE_KEY = 'dreamland_invite_passed'
 
 type Phase = 'loading' | 'passcode' | 'login' | 'ready'
 
-type Props = {
+type Row = Interaction
+
+const easeClass = 'ease-[cubic-bezier(0.22,1,0.36,1)]'
+
+const fieldClass =
+  'w-full rounded-xl border border-line bg-paper/50 px-4 py-3 text-[15px] text-ink placeholder:text-ink-2/65 outline-none transition-[border-color,background-color,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] focus:border-dream-400/70 focus:bg-paper/80 focus:ring-2 focus:ring-dream-500/35 focus:shadow-[0_0_28px_-8px_#1b4dff]'
+
+const primaryClass =
+  'inline-flex items-center justify-center rounded-xl bg-dream-500 px-5 py-3 text-[15px] font-medium text-white transition-[background-color,box-shadow,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-dream-400 hover:shadow-[0_16px_38px_-18px_#1b4dff] focus-visible:ring-2 focus-visible:ring-dream-300/70 focus-visible:ring-offset-2 focus-visible:ring-offset-paper active:translate-y-px disabled:cursor-not-allowed disabled:bg-dream-500/45 disabled:text-white/80 disabled:hover:bg-dream-500/45 disabled:hover:shadow-none'
+
+const quietClass =
+  'rounded-md text-[13px] text-ink-3 transition-colors duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:text-ink focus-visible:ring-2 focus-visible:ring-dream-500/40 focus-visible:outline-none'
+
+const reduceCss = `
+@media (prefers-reduced-motion: reduce) {
+  .dl-reduce *,
+  .dl-reduce *::before,
+  .dl-reduce *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
+}
+`
+
+function formatStamp(value: string) {
+  return new Date(value).toLocaleString('zh-CN', {
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+  })
+}
+
+function parentOf(row: Row): number | null {
+  return typeof row.reply_to === 'number' ? row.reply_to : null
+}
+
+function emojiOf(row: Row): string {
+  const value = row.reaction ?? row.content
+  return typeof value === 'string' ? value.trim() : ''
+}
+
+function normalizeOwnerIds(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return []
+  const ids: string[] = []
+  for (const entry of raw) {
+    if (typeof entry === 'string') {
+      ids.push(entry)
+    } else if (entry && typeof entry === 'object' && 'id' in entry) {
+      const id = (entry as { id?: unknown }).id
+      if (typeof id === 'string') ids.push(id)
+    }
+  }
+  return ids
+}
+
+function PostboxMark() {
+  return (
+    <svg viewBox="0 0 56 56" className="h-9 w-9 shrink-0" fill="none" aria-hidden="true">
+      <rect
+        x="7"
+        y="24"
+        width="34"
+        height="22"
+        rx="5"
+        className="stroke-dream-400"
+        strokeWidth="1.6"
+      />
+      <path
+        d="M8.4 27.6 24 39.2l15.6-11.6"
+        className="stroke-dream-400"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <g transform="translate(28 3)">
+        <path
+          d="M17.293 13.293A8 8 0 0 1 6.707 2.707a8.001 8.001 0 1 0 10.586 10.586Z"
+          className="fill-absurd"
+        />
+      </g>
+    </svg>
+  )
+}
+
+function DreamStrip({
+  title,
+  hint,
+  children,
+}: {
+  title: string
+  hint: string
+  children: ReactNode
+}) {
+  return (
+    <div className="border-line bg-surface/55 rounded-[16px] border p-5 sm:p-6">
+      <div className="flex items-start gap-3">
+        <PostboxMark />
+        <div className="min-w-0">
+          <h2 className="text-ink font-serif text-[1.05rem] leading-[1.45]">{title}</h2>
+          <p className="text-ink-2 mt-1 text-[13px] leading-[1.75]">{hint}</p>
+        </div>
+      </div>
+      <div className="mt-4">{children}</div>
+    </div>
+  )
+}
+
+export default function Interactions({
+  targetType,
+  targetId,
+  className,
+}: {
   targetType: InteractionTargetType
   targetId: string
   className?: string
-}
-
-export default function Interactions({ targetType, targetId, className }: Props) {
+}) {
   const [phase, setPhase] = useState<Phase>('loading')
   const [profile, setProfile] = useState<Profile | null>(null)
-  const [items, setItems] = useState<Interaction[]>([])
-  const [ownerIds, setOwnerIds] = useState<Set<string>>(new Set())
+  const [needName, setNeedName] = useState(false)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
 
@@ -39,19 +150,14 @@ export default function Interactions({ targetType, targetId, className }: Props)
   const [otpSent, setOtpSent] = useState(false)
   const [otp, setOtp] = useState('')
   const [nickname, setNickname] = useState('')
-  const [needName, setNeedName] = useState(false)
 
-  const [comment, setComment] = useState('')
+  const [items, setItems] = useState<Row[]>([])
+  const [ownerIds, setOwnerIds] = useState<string[]>([])
+  const [draft, setDraft] = useState('')
   const [replyTo, setReplyTo] = useState<number | null>(null)
-  const [replyText, setReplyText] = useState('')
+  const [replyDraft, setReplyDraft] = useState('')
 
   const isOwner = profile?.is_owner === true
-
-  const loadItems = useCallback(async () => {
-    const [list, owners] = await Promise.all([getInteractions(targetType, targetId), getOwnerIds()])
-    setItems(list)
-    setOwnerIds(new Set(owners))
-  }, [targetType, targetId])
 
   useEffect(() => {
     let cancelled = false
@@ -62,7 +168,6 @@ export default function Interactions({ targetType, targetId, className }: Props)
         if (p) {
           setProfile(p)
           setNeedName(!p.name)
-          await loadItems()
           setPhase('ready')
         } else if (window.sessionStorage.getItem(INVITE_KEY) === '1') {
           setPhase('login')
@@ -76,7 +181,55 @@ export default function Interactions({ targetType, targetId, className }: Props)
     return () => {
       cancelled = true
     }
-  }, [loadItems])
+  }, [])
+
+  useEffect(() => {
+    let cancelled = false
+    ;(async () => {
+      try {
+        const raw = await getOwnerIds()
+        if (!cancelled) setOwnerIds(normalizeOwnerIds(raw))
+      } catch {
+        if (!cancelled) setOwnerIds([])
+      }
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  const load = useCallback(async () => {
+    try {
+      const list = await getInteractions(targetType, targetId)
+      setItems(((list ?? []) as Row[]).slice())
+    } catch {
+      setItems((cur) => cur)
+    }
+  }, [targetType, targetId])
+
+  useEffect(() => {
+    if (phase !== 'ready' || needName) return
+    load()
+  }, [phase, needName, load])
+
+  const reactionRows = useMemo(() => items.filter((it) => it.kind === 'reaction'), [items])
+
+  const commentRows = useMemo(
+    () => items.filter((it) => it.kind !== 'reaction' && !parentOf(it)),
+    [items]
+  )
+
+  const reactionCounts = useMemo(() => {
+    const map = new Map<string, { count: number; mineId: number | null }>()
+    REACTIONS.forEach((emoji) => map.set(emoji, { count: 0, mineId: null }))
+    for (const row of reactionRows) {
+      const entry = map.get(emojiOf(row))
+      if (!entry) continue
+      entry.count += 1
+      if (profile && row.owner_id === profile.id) entry.mineId = row.id
+    }
+    return map
+  }, [reactionRows, profile])
 
   async function submitCode(e: FormEvent) {
     e.preventDefault()
@@ -130,7 +283,6 @@ export default function Interactions({ targetType, targetId, className }: Props)
       if (!p) throw new Error('登录状态异常')
       setProfile(p)
       setNeedName(!p.name)
-      await loadItems()
       setPhase('ready')
     } catch {
       setError('验证码不对或已过期')
@@ -150,6 +302,8 @@ export default function Interactions({ targetType, targetId, className }: Props)
       const p = await getCurrentProfile()
       if (p) setProfile(p)
       setNeedName(false)
+      setPhase('ready')
+      await load()
     } catch {
       setError('保存失败，请重试')
     } finally {
@@ -157,66 +311,88 @@ export default function Interactions({ targetType, targetId, className }: Props)
     }
   }
 
-  async function postComment(e: FormEvent) {
-    e.preventDefault()
-    const value = comment.trim()
-    if (!value || busy) return
+  async function react(emoji: string) {
+    if (!profile || busy) return
     setBusy(true)
+    setError('')
     try {
-      await addInteraction({
-        target_type: targetType,
-        target_id: targetId,
-        kind: 'comment',
-        content: value,
-        owner_name: profile?.name ?? null,
-      })
-      setComment('')
-      await loadItems()
+      const mine = reactionRows.find((it) => emojiOf(it) === emoji && it.owner_id === profile.id)
+      if (mine) {
+        await deleteInteraction(mine.id)
+      } else {
+        await addInteraction({
+          target_type: targetType,
+          target_id: targetId,
+          kind: 'reaction',
+          reaction: emoji,
+          owner_name: profile.name ?? null,
+        })
+      }
+      await load()
     } catch {
-      setError('发送失败，请重试')
+      setError('这个反应没能送达，请重试')
     } finally {
       setBusy(false)
     }
   }
 
-  async function postReply(e: FormEvent) {
+  async function submitComment(e: FormEvent) {
     e.preventDefault()
-    const value = replyText.trim()
-    if (!value || busy || replyTo == null) return
+    const value = draft.trim()
+    if (!value || !profile || busy) return
     setBusy(true)
+    setError('')
     try {
       await addInteraction({
         target_type: targetType,
         target_id: targetId,
         kind: 'comment',
         content: value,
+        owner_name: profile.name ?? null,
+      })
+      setDraft('')
+      await load()
+    } catch {
+      setError('留言没有寄出去，请重试')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function submitReply(e: FormEvent) {
+    e.preventDefault()
+    const value = replyDraft.trim()
+    if (!value || !profile || !replyTo || busy) return
+    setBusy(true)
+    setError('')
+    try {
+      await addInteraction({
+        target_type: targetType,
+        target_id: targetId,
+        kind: 'comment',
+        content: value,
+        owner_name: profile.name ?? null,
         reply_to: replyTo,
-        owner_name: profile?.name ?? null,
       })
-      setReplyText('')
+      setReplyDraft('')
       setReplyTo(null)
-      await loadItems()
+      await load()
     } catch {
-      setError('发送失败，请重试')
+      setError('回复没有寄出去，请重试')
     } finally {
       setBusy(false)
     }
   }
 
-  async function tapReaction(r: string) {
+  async function remove(id: number) {
     if (busy) return
     setBusy(true)
+    setError('')
     try {
-      await addInteraction({
-        target_type: targetType,
-        target_id: targetId,
-        kind: 'reaction',
-        reaction: r,
-        owner_name: profile?.name ?? null,
-      })
-      await loadItems()
+      await deleteInteraction(id)
+      await load()
     } catch {
-      setError('操作失败，请重试')
+      setError('删除没有成功，请重试')
     } finally {
       setBusy(false)
     }
@@ -226,302 +402,361 @@ export default function Interactions({ targetType, targetId, className }: Props)
     await signOut()
     window.sessionStorage.removeItem(INVITE_KEY)
     setProfile(null)
+    setNeedName(false)
     setItems([])
+    setDraft('')
+    setReplyTo(null)
+    setReplyDraft('')
     setPhase('passcode')
   }
 
-  async function deleteItem(id: number) {
-    if (busy) return
-    setBusy(true)
-    try {
-      await deleteInteraction(id)
-      await loadItems()
-    } catch {
-      setError('删除失败，请重试')
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  const reactionCounts = useMemo(() => {
-    const map = new Map<string, number>()
-    for (const it of items) {
-      if (it.kind === 'reaction' && it.reaction) {
-        map.set(it.reaction, (map.get(it.reaction) ?? 0) + 1)
-      }
-    }
-    return map
-  }, [items])
-
-  const { top, replies } = useMemo(() => {
-    const topList = items.filter((it) => it.kind === 'comment' && it.reply_to == null)
-    const replyList = items.filter((it) => it.kind === 'comment' && it.reply_to != null)
-    return { top: topList, replies: replyList }
-  }, [items])
-
-  const ownerLabel = (ownerId: string) => (ownerIds.has(ownerId) ? ' · 站主' : '')
-
   if (phase === 'loading') {
-    return <div className={`${className ?? 'hairline mt-16 pt-10'} min-h-[40px]`} />
+    return (
+      <div className={`dl-reduce ${className ?? ''}`} aria-busy="true">
+        <style>{reduceCss}</style>
+        <div className="min-h-[80px]" />
+      </div>
+    )
   }
 
   return (
-    <div className={className ?? 'hairline mt-16 pt-10'}>
+    <div className={`dl-reduce ${className ?? ''}`}>
+      <style>{reduceCss}</style>
+
       {phase === 'passcode' ? (
-        <form onSubmit={submitCode} className="flex flex-col items-center gap-3 py-6 text-center">
-          <div className="text-dream-500 text-[10.5px] tracking-[0.32em]">LEAVE A TRACE</div>
-          <p className="text-ink-3 max-w-xs text-[13px] leading-[1.9] tracking-[0.04em]">
-            这里可以留下只属于你我的回应，先输对邀请口令。
-          </p>
-          <input
-            type="password"
-            value={code}
-            onChange={(e) => {
-              setCode(e.target.value)
-              setError('')
-            }}
-            placeholder="邀请口令"
-            aria-label="邀请口令"
-            autoComplete="off"
-            className="border-line bg-surface/60 text-ink placeholder:text-ink-3/70 focus:border-dream-500/50 focus:ring-dream-500/30 w-full max-w-xs rounded-lg border px-4 py-3 text-center text-[14px] tracking-[0.2em] outline-none focus:ring-1"
-          />
-          {error ? <p className="text-[12px] text-red-400/80">{error}</p> : null}
-          <button
-            type="submit"
-            disabled={busy || !code.trim()}
-            className="bg-dream-500/15 text-dream-300 hover:bg-dream-500/25 rounded-lg px-5 py-2.5 text-[13px] tracking-[0.14em] transition-colors duration-300 disabled:opacity-40"
-          >
-            {busy ? '正在核对…' : '进入'}
-          </button>
-        </form>
+        <DreamStrip
+          title="留言之前，先对一次暗号"
+          hint="这里的反应与留言只对拿到邀请口令的人开放。"
+        >
+          <form onSubmit={submitCode} className="flex flex-col gap-2 sm:flex-row sm:items-center">
+            <input
+              type="password"
+              value={code}
+              onChange={(e) => {
+                setCode(e.target.value)
+                setError('')
+              }}
+              placeholder="邀请口令"
+              aria-label="邀请口令"
+              autoComplete="off"
+              className={`${fieldClass} tracking-[0.18em] sm:min-w-0 sm:flex-1`}
+            />
+            <button
+              type="submit"
+              disabled={busy || !code.trim()}
+              className={`${primaryClass} shrink-0`}
+            >
+              {busy ? '正在核对…' : '推门进来'}
+            </button>
+          </form>
+          {error ? (
+            <p role="alert" className="text-blush mt-2 text-[13px] leading-relaxed">
+              {error}
+            </p>
+          ) : null}
+        </DreamStrip>
       ) : null}
 
       {phase === 'login' ? (
-        <div className="flex flex-col items-center gap-3 py-6 text-center">
-          <div className="text-dream-500 text-[10.5px] tracking-[0.32em]">SIGN IN</div>
+        <DreamStrip
+          title={otpSent ? '验证码已经寄出' : '留个邮箱，方便认出你'}
+          hint={
+            otpSent
+              ? `验证码已发到 ${email}，填进来即可留言。`
+              : '输入邮箱，我们会寄一枚一次性验证码给你。'
+          }
+        >
           {!otpSent ? (
-            <form onSubmit={submitEmail} className="flex w-full max-w-xs flex-col gap-3">
-              <p className="text-ink-3 text-[13px] leading-[1.9] tracking-[0.04em]">
-                留下你的邮箱，收到验证码即可进入。
-              </p>
-              <input
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="你的邮箱"
-                aria-label="邮箱"
-                className="border-line bg-surface/60 text-ink placeholder:text-ink-3/70 focus:border-dream-500/50 focus:ring-dream-500/30 w-full rounded-lg border px-4 py-3 text-center text-[14px] outline-none focus:ring-1"
-              />
-              <button
-                type="submit"
-                disabled={busy || !email.trim()}
-                className="bg-dream-500/15 text-dream-300 hover:bg-dream-500/25 rounded-lg px-5 py-2.5 text-[13px] tracking-[0.14em] transition-colors duration-300 disabled:opacity-40"
+            <>
+              <form
+                onSubmit={submitEmail}
+                className="flex flex-col gap-2 sm:flex-row sm:items-center"
               >
-                {busy ? '发送中…' : '发送验证码'}
-              </button>
-            </form>
+                <input
+                  type="email"
+                  value={email}
+                  onChange={(e) => {
+                    setEmail(e.target.value)
+                    setError('')
+                  }}
+                  placeholder="你的邮箱"
+                  aria-label="邮箱"
+                  autoComplete="email"
+                  className={`${fieldClass} sm:min-w-0 sm:flex-1`}
+                />
+                <button
+                  type="submit"
+                  disabled={busy || !email.trim()}
+                  className={`${primaryClass} shrink-0`}
+                >
+                  {busy ? '发送中…' : '寄出验证码'}
+                </button>
+              </form>
+              {error ? (
+                <p role="alert" className="text-blush mt-2 text-[13px] leading-relaxed">
+                  {error}
+                </p>
+              ) : null}
+            </>
           ) : (
-            <form onSubmit={submitOtp} className="flex w-full max-w-xs flex-col gap-3">
-              <p className="text-ink-3 text-[13px] leading-[1.9] tracking-[0.04em]">
-                验证码已发到 {email}，请输入。
-              </p>
-              <input
-                type="text"
-                inputMode="numeric"
-                value={otp}
-                onChange={(e) => setOtp(e.target.value)}
-                placeholder="验证码"
-                aria-label="验证码"
-                className="border-line bg-surface/60 text-ink placeholder:text-ink-3/70 focus:border-dream-500/50 focus:ring-dream-500/30 w-full rounded-lg border px-4 py-3 text-center text-[16px] tracking-[0.3em] outline-none focus:ring-1"
-              />
-              <button
-                type="submit"
-                disabled={busy || !otp.trim()}
-                className="bg-dream-500/15 text-dream-300 hover:bg-dream-500/25 rounded-lg px-5 py-2.5 text-[13px] tracking-[0.14em] transition-colors duration-300 disabled:opacity-40"
+            <>
+              <form
+                onSubmit={submitOtp}
+                className="flex flex-col gap-2 sm:flex-row sm:items-center"
               >
-                {busy ? '验证中…' : '进入'}
-              </button>
-            </form>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  value={otp}
+                  onChange={(e) => {
+                    setOtp(e.target.value)
+                    setError('')
+                  }}
+                  placeholder="验证码"
+                  aria-label="验证码"
+                  autoComplete="one-time-code"
+                  className={`${fieldClass} tracking-[0.3em] sm:min-w-0 sm:flex-1`}
+                />
+                <button
+                  type="submit"
+                  disabled={busy || !otp.trim()}
+                  className={`${primaryClass} shrink-0`}
+                >
+                  {busy ? '验证中…' : '推门进来'}
+                </button>
+              </form>
+              {error ? (
+                <p role="alert" className="text-blush mt-2 text-[13px] leading-relaxed">
+                  {error}
+                </p>
+              ) : null}
+            </>
           )}
-          {error ? <p className="text-[12px] text-red-400/80">{error}</p> : null}
-        </div>
+        </DreamStrip>
       ) : null}
 
-      {phase === 'ready' ? (
-        <div>
-          <div className="flex items-baseline justify-between gap-4">
-            <div className="text-dream-500 text-[10.5px] tracking-[0.32em]">REPLIES</div>
+      {phase === 'ready' && profile && needName ? (
+        <DreamStrip title="先留一个名字吧" hint="你的留言与反应旁边都会显示这个名字。">
+          <form onSubmit={submitName} className="flex flex-col gap-2 sm:flex-row sm:items-center">
+            <input
+              value={nickname}
+              onChange={(e) => {
+                setNickname(e.target.value)
+                setError('')
+              }}
+              placeholder="你的名字"
+              aria-label="昵称"
+              maxLength={20}
+              className={`${fieldClass} sm:min-w-0 sm:flex-1`}
+            />
             <button
-              type="button"
-              onClick={doLogout}
-              className="text-ink-3 hover:text-ink text-[11px] tracking-[0.08em] transition-colors"
+              type="submit"
+              disabled={busy || !nickname.trim()}
+              className={`${primaryClass} shrink-0`}
             >
+              {busy ? '保存中…' : '就用这个名字'}
+            </button>
+          </form>
+          {error ? (
+            <p role="alert" className="text-blush mt-2 text-[13px] leading-relaxed">
+              {error}
+            </p>
+          ) : null}
+        </DreamStrip>
+      ) : null}
+
+      {phase === 'ready' && profile && !needName ? (
+        <div className="border-line bg-surface/45 rounded-[16px] border p-5 backdrop-blur-sm sm:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="text-ink-3 text-[13px] leading-relaxed">
+              以 <span className="text-ink-2">{profile.name || '未命名'}</span> 的身份在场
+            </p>
+            <button type="button" onClick={doLogout} className={quietClass}>
               退出
             </button>
           </div>
 
-          {needName ? (
-            <form onSubmit={submitName} className="mt-6 flex max-w-sm flex-col gap-3">
-              <p className="text-ink-3 text-[13px] leading-[1.9] tracking-[0.04em]">
-                给自己取个名字，回应时会显示它。
-              </p>
-              <div className="flex gap-2">
-                <input
-                  value={nickname}
-                  onChange={(e) => setNickname(e.target.value)}
-                  placeholder="你的名字"
-                  aria-label="昵称"
-                  maxLength={20}
-                  className="border-line bg-surface/60 text-ink placeholder:text-ink-3/70 focus:border-dream-500/50 focus:ring-dream-500/30 w-full rounded-lg border px-4 py-2.5 text-[14px] outline-none focus:ring-1"
-                />
+          <div className="mt-4 flex flex-wrap items-center gap-2">
+            {REACTIONS.map((emoji) => {
+              const entry = reactionCounts.get(emoji) ?? { count: 0, mineId: null }
+              const active = Boolean(entry.mineId)
+              return (
                 <button
-                  type="submit"
-                  disabled={busy || !nickname.trim()}
-                  className="bg-dream-500/15 text-dream-300 hover:bg-dream-500/25 shrink-0 rounded-lg px-4 py-2.5 text-[13px] tracking-[0.1em] transition-colors duration-300 disabled:opacity-40"
-                >
-                  保存
-                </button>
-              </div>
-            </form>
-          ) : null}
-
-          <div className="mt-8 flex flex-wrap gap-2">
-            {REACTIONS.map((r) => (
-              <button
-                key={r}
-                type="button"
-                onClick={() => tapReaction(r)}
-                disabled={busy}
-                className="border-line hover:border-dream-500/50 flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[15px] transition-colors duration-300 disabled:opacity-50"
-              >
-                <span>{r}</span>
-                {reactionCounts.has(r) ? (
-                  <span className="text-ink-3 text-[11.5px]">{reactionCounts.get(r)}</span>
-                ) : null}
-              </button>
-            ))}
-          </div>
-
-          <div className="mt-8 space-y-6">
-            {top.length === 0 && replies.length === 0 ? (
-              <p className="text-ink-3 text-[13px] tracking-[0.04em]">
-                还没有回应，第一个声音会是谁？
-              </p>
-            ) : (
-              top.map((it) => (
-                <div key={it.id}>
-                  <div className="flex items-baseline gap-3">
-                    <span className="text-ink-2 shrink-0 text-[13px]">
-                      {it.owner_name || '某位访客'}
-                      <span className="text-ink-3 text-[11px]">{ownerLabel(it.owner_id)}</span>
-                    </span>
-                    <span className="text-ink-3 font-mono text-[10.5px] tracking-[0.06em]">
-                      {new Date(it.created_at).toLocaleString('zh-CN', {
-                        month: '2-digit',
-                        day: '2-digit',
-                        hour: '2-digit',
-                        minute: '2-digit',
-                      })}
-                    </span>
-                    {isOwner ? (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setReplyTo(it.id)
-                          setReplyText('')
-                        }}
-                        className="text-ink-3 hover:text-dream-300 text-[11px] tracking-[0.08em] transition-colors"
-                      >
-                        回复
-                      </button>
-                    ) : null}
-                    {isOwner || it.owner_id === profile?.id ? (
-                      <button
-                        type="button"
-                        onClick={() => deleteItem(it.id)}
-                        className="text-ink-3 text-[11px] tracking-[0.08em] transition-colors hover:text-red-400/80"
-                      >
-                        删除
-                      </button>
-                    ) : null}
-                  </div>
-                  <p className="text-ink mt-1.5 text-[14px] leading-[1.9]">{it.content}</p>
-
-                  {replies
-                    .filter((r) => r.reply_to === it.id)
-                    .map((r) => (
-                      <div key={r.id} className="border-line mt-3 border-l pl-4">
-                        <div className="flex items-baseline gap-3">
-                          <span className="text-ink-2 shrink-0 text-[13px]">
-                            {r.owner_name || '某位访客'}
-                            <span className="text-ink-3 text-[11px]">{ownerLabel(r.owner_id)}</span>
-                          </span>
-                          <span className="text-ink-3 font-mono text-[10.5px]">
-                            {new Date(r.created_at).toLocaleString('zh-CN', {
-                              month: '2-digit',
-                              day: '2-digit',
-                              hour: '2-digit',
-                              minute: '2-digit',
-                            })}
-                          </span>
-                        </div>
-                        <p className="text-ink mt-1.5 text-[14px] leading-[1.9]">{r.content}</p>
-                      </div>
-                    ))}
-                </div>
-              ))
-            )}
-          </div>
-
-          {replyTo != null ? (
-            <form onSubmit={postReply} className="mt-8 flex flex-col gap-2">
-              <div className="text-ink-3 text-[11.5px] tracking-[0.08em]">
-                回复第 {replyTo} 条
-                <button
+                  key={emoji}
                   type="button"
-                  onClick={() => setReplyTo(null)}
-                  className="hover:text-dream-300 ml-2 transition-colors"
+                  onClick={() => react(emoji)}
+                  disabled={busy}
+                  aria-pressed={active}
+                  aria-label={`${emoji} 反应，目前 ${entry.count} 个`}
+                  className={`inline-flex items-center gap-2 rounded-full border px-3.5 py-2 text-[14px] tabular-nums transition-[background-color,border-color,color,box-shadow] duration-300 ${easeClass} disabled:cursor-not-allowed disabled:opacity-60 ${
+                    active
+                      ? 'border-dream-400/60 bg-dream-500/20 text-ink shadow-[0_0_22px_-8px_#1b4dff]'
+                      : 'border-line bg-surface/70 text-ink-2 hover:border-dream-400/45 hover:bg-dream-500/10 hover:text-ink'
+                  }`}
                 >
-                  取消
+                  <span className="text-[15px] leading-none">{emoji}</span>
+                  <span>{entry.count}</span>
                 </button>
-              </div>
-              <div className="flex gap-2">
-                <input
-                  value={replyText}
-                  onChange={(e) => setReplyText(e.target.value)}
-                  placeholder="写下回复…"
-                  aria-label="回复"
-                  className="border-line bg-surface/60 text-ink placeholder:text-ink-3/70 focus:border-dream-500/50 focus:ring-dream-500/30 w-full rounded-lg border px-4 py-2.5 text-[14px] outline-none focus:ring-1"
-                />
-                <button
-                  type="submit"
-                  disabled={busy || !replyText.trim()}
-                  className="bg-dream-500/15 text-dream-300 hover:bg-dream-500/25 shrink-0 rounded-lg px-4 py-2.5 text-[13px] tracking-[0.1em] transition-colors duration-300 disabled:opacity-40"
-                >
-                  回复
-                </button>
-              </div>
-            </form>
+              )
+            })}
+          </div>
+
+          <div className="border-line mt-6 border-t" />
+
+          {commentRows.length ? (
+            <ul className="flex flex-col">
+              {commentRows.map((c) => {
+                const replies = items.filter((it) => parentOf(it) === c.id)
+                const byOwner = Boolean(c.owner_id && ownerIds.includes(c.owner_id))
+                const canDelete = isOwner || c.owner_id === profile.id
+                const replying = replyTo === c.id
+
+                return (
+                  <li key={c.id} className="border-line border-t py-5 first:border-t-0 first:pt-0">
+                    <div className="flex items-start justify-between gap-4">
+                      <div className="min-w-0">
+                        <div className="text-ink-3 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[13px] tabular-nums">
+                          <span className="text-ink-2">{c.owner_name || '某位访客'}</span>
+                          {byOwner ? (
+                            <span className="border-absurd/35 bg-absurd/10 text-absurd rounded-full border px-2 py-0.5 text-[13px] leading-none">
+                              站主
+                            </span>
+                          ) : null}
+                          <time dateTime={c.created_at}>{formatStamp(c.created_at)}</time>
+                        </div>
+                        <p className="text-ink mt-2 text-[15px] leading-[1.85] whitespace-pre-wrap">
+                          {c.content}
+                        </p>
+                      </div>
+                      {canDelete ? (
+                        <button
+                          type="button"
+                          onClick={() => remove(c.id)}
+                          className="text-ink-3 hover:text-blush focus-visible:ring-dream-500/40 shrink-0 rounded-md text-[13px] transition-colors duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:ring-2 focus-visible:outline-none"
+                        >
+                          删除
+                        </button>
+                      ) : null}
+                    </div>
+
+                    {replies.length ? (
+                      <ul className="border-dream-500/30 mt-4 flex flex-col gap-4 border-l pl-4">
+                        {replies.map((r) => {
+                          const rOwner = Boolean(r.owner_id && ownerIds.includes(r.owner_id))
+                          const rCanDelete = isOwner || r.owner_id === profile.id
+                          return (
+                            <li key={r.id}>
+                              <div className="flex items-start justify-between gap-4">
+                                <div className="min-w-0">
+                                  <div className="text-ink-3 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[13px] tabular-nums">
+                                    <span className="text-ink-2">{r.owner_name || '某位访客'}</span>
+                                    {rOwner ? (
+                                      <span className="border-absurd/35 bg-absurd/10 text-absurd rounded-full border px-2 py-0.5 text-[13px] leading-none">
+                                        站主
+                                      </span>
+                                    ) : null}
+                                    <time dateTime={r.created_at}>{formatStamp(r.created_at)}</time>
+                                  </div>
+                                  <p className="text-ink mt-1.5 text-[15px] leading-[1.85] whitespace-pre-wrap">
+                                    {r.content}
+                                  </p>
+                                </div>
+                                {rCanDelete ? (
+                                  <button
+                                    type="button"
+                                    onClick={() => remove(r.id)}
+                                    className="text-ink-3 hover:text-blush focus-visible:ring-dream-500/40 shrink-0 rounded-md text-[13px] transition-colors duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:ring-2 focus-visible:outline-none"
+                                  >
+                                    删除
+                                  </button>
+                                ) : null}
+                              </div>
+                            </li>
+                          )
+                        })}
+                      </ul>
+                    ) : null}
+
+                    {isOwner ? (
+                      replying ? (
+                        <form onSubmit={submitReply} className="mt-4 flex flex-col gap-2">
+                          <input
+                            value={replyDraft}
+                            onChange={(e) => setReplyDraft(e.target.value)}
+                            placeholder="回复这条留言…"
+                            aria-label="回复内容"
+                            className={fieldClass}
+                          />
+                          <div className="flex flex-wrap items-center gap-2">
+                            <button
+                              type="submit"
+                              disabled={busy || !replyDraft.trim()}
+                              className={`${primaryClass} px-4`}
+                            >
+                              {busy ? '寄出中…' : '寄出回复'}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setReplyTo(null)
+                                setReplyDraft('')
+                              }}
+                              className={quietClass}
+                            >
+                              取消
+                            </button>
+                          </div>
+                        </form>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setReplyTo(c.id)
+                            setReplyDraft('')
+                          }}
+                          className="text-dream-300 hover:text-ink focus-visible:ring-dream-500/40 mt-3 rounded-md text-[13px] transition-colors duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:ring-2 focus-visible:outline-none"
+                        >
+                          回复
+                        </button>
+                      )
+                    ) : null}
+                  </li>
+                )
+              })}
+            </ul>
           ) : (
-            <form onSubmit={postComment} className="mt-8 flex gap-2">
-              <input
-                value={comment}
-                onChange={(e) => setComment(e.target.value)}
-                placeholder={isOwner ? '写下一段回应…' : '写下只属于你我的回应…'}
-                aria-label="回应"
-                className="border-line bg-surface/60 text-ink placeholder:text-ink-3/70 focus:border-dream-500/50 focus:ring-dream-500/30 w-full rounded-lg border px-4 py-2.5 text-[14px] outline-none focus:ring-1"
-              />
-              <button
-                type="submit"
-                disabled={busy || !comment.trim()}
-                className="bg-dream-500/15 text-dream-300 hover:bg-dream-500/25 shrink-0 rounded-lg px-4 py-2.5 text-[13px] tracking-[0.1em] transition-colors duration-300 disabled:opacity-40"
-              >
-                回应
-              </button>
-            </form>
+            <p className="text-ink-3 py-8 text-center text-[13px] leading-[1.9]">
+              还没有人留言，写下第一句吧。
+            </p>
           )}
 
-          {error ? <p className="mt-3 text-[12px] text-red-400/80">{error}</p> : null}
+          <form
+            onSubmit={submitComment}
+            className="border-line mt-6 flex flex-col gap-3 border-t pt-6"
+          >
+            <input
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              placeholder="写下一点痕迹…"
+              aria-label="留言内容"
+              className={fieldClass}
+            />
+            {error ? (
+              <p role="alert" className="text-blush text-[13px] leading-relaxed">
+                {error}
+              </p>
+            ) : null}
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="text-ink-3 text-[13px] leading-relaxed">留言会一直留在这里。</p>
+              <button
+                type="submit"
+                disabled={busy || !draft.trim()}
+                className={`${primaryClass} px-5`}
+              >
+                {busy ? '寄出中…' : '留下这句话'}
+              </button>
+            </div>
+          </form>
         </div>
       ) : null}
     </div>

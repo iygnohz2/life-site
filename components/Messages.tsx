@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import {
   addInteraction,
   getCurrentProfile,
@@ -18,8 +18,79 @@ const INVITE_KEY = 'dreamland_invite_passed'
 
 type Phase = 'loading' | 'passcode' | 'login' | 'naming' | 'ready'
 
-const inputClass =
-  'border-line bg-surface/60 text-ink placeholder:text-ink-3/70 focus:border-dream-500/50 focus:ring-dream-500/30 w-full rounded-lg border px-4 py-3 text-[14px] outline-none focus:ring-1'
+const EASE = 'ease-[cubic-bezier(0.22,1,0.36,1)]'
+
+const fieldClass =
+  'w-full rounded-xl border border-line bg-paper/50 px-4 py-3 text-[15px] text-ink placeholder:text-ink-2/70 outline-none transition-[border-color,background-color,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] focus:border-dream-400/70 focus:bg-paper/80 focus:ring-2 focus:ring-dream-500/35 focus:shadow-[0_0_28px_-8px_#1b4dff]'
+
+const primaryClass =
+  'inline-flex items-center justify-center rounded-xl bg-dream-500 px-5 py-3 text-[15px] font-medium text-white transition-[background-color,box-shadow,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-dream-400 hover:shadow-[0_16px_38px_-18px_#1b4dff] focus-visible:ring-2 focus-visible:ring-dream-300/70 focus-visible:ring-offset-2 focus-visible:ring-offset-paper active:translate-y-px disabled:cursor-not-allowed disabled:bg-dream-500/50 disabled:text-white/85 disabled:hover:bg-dream-500 disabled:hover:shadow-none'
+
+const quietClass =
+  'rounded-md text-[13px] text-ink-3 transition-colors duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:text-ink focus-visible:ring-2 focus-visible:ring-dream-500/40 focus-visible:outline-none'
+
+const reduceCss = `
+@media (prefers-reduced-motion: reduce) {
+  .dl-reduce *,
+  .dl-reduce *::before,
+  .dl-reduce *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
+}
+`
+
+function formatStamp(value: string) {
+  return new Date(value).toLocaleString('zh-CN', {
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+  })
+}
+
+function PostboxMark() {
+  return (
+    <div className="flex justify-center">
+      <svg viewBox="0 0 56 56" className="h-12 w-12" fill="none" aria-hidden="true">
+        <rect
+          x="7"
+          y="24"
+          width="34"
+          height="22"
+          rx="5"
+          className="stroke-dream-400"
+          strokeWidth="1.6"
+        />
+        <path
+          d="M8.4 27.6 24 39.2l15.6-11.6"
+          className="stroke-dream-400"
+          strokeWidth="1.6"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <g transform="translate(28 3)">
+          <path
+            d="M17.293 13.293A8 8 0 0 1 6.707 2.707a8.001 8.001 0 1 0 10.586 10.586Z"
+            className="fill-absurd"
+          />
+        </g>
+      </svg>
+    </div>
+  )
+}
+
+function Chamber({ children }: { children: ReactNode }) {
+  return (
+    <div className="flex min-h-[62vh] items-center justify-center px-4 py-12">
+      <div className="border-line bg-surface/65 w-full max-w-[440px] rounded-[20px] border p-8 backdrop-blur-md sm:p-10">
+        {children}
+      </div>
+    </div>
+  )
+}
 
 export default function Messages() {
   const [phase, setPhase] = useState<Phase>('loading')
@@ -206,157 +277,182 @@ export default function Messages() {
   }
 
   if (phase === 'loading') {
-    return <div className="min-h-[60vh]" />
+    return (
+      <div className="dl-reduce min-h-[60vh]" aria-busy="true">
+        <style>{reduceCss}</style>
+      </div>
+    )
   }
 
-  const gateWrap = 'flex flex-col items-center gap-3 py-10 text-center'
-
   return (
-    <div className="min-h-[60vh]">
+    <div className="dl-reduce min-h-[60vh]">
+      <style>{reduceCss}</style>
+
       {phase === 'passcode' ? (
-        <form onSubmit={submitCode} className={gateWrap}>
-          <div className="text-dream-500 text-[10.5px] tracking-[0.32em]">PRIVATE LETTERS</div>
-          <p className="text-ink-3 max-w-xs text-[13px] leading-[1.9] tracking-[0.04em]">
-            这里是与站主的私密往来，先输对邀请口令。
+        <Chamber>
+          <PostboxMark />
+          <h2>先对上暗号，再拆开信封</h2>
+          <p className="text-ink-2 mt-3 text-center text-[15px] leading-[1.85]">
+            这里只存放你与站主之间的私密往来，输入邀请口令便可推门。
           </p>
-          <input
-            type="password"
-            value={code}
-            onChange={(e) => {
-              setCode(e.target.value)
-              setError('')
-            }}
-            placeholder="邀请口令"
-            aria-label="邀请口令"
-            autoComplete="off"
-            className={`${inputClass} max-w-xs text-center tracking-[0.2em]`}
-          />
-          {error ? <p className="text-[12px] text-red-400/80">{error}</p> : null}
-          <button
-            type="submit"
-            disabled={busy || !code.trim()}
-            className="bg-dream-500/15 text-dream-300 hover:bg-dream-500/25 rounded-lg px-5 py-2.5 text-[13px] tracking-[0.14em] transition-colors duration-300 disabled:opacity-40"
-          >
-            {busy ? '正在核对…' : '进入'}
-          </button>
-        </form>
+          <form onSubmit={submitCode} className="mt-8 flex flex-col gap-3">
+            <input
+              type="password"
+              value={code}
+              onChange={(e) => {
+                setCode(e.target.value)
+                setError('')
+              }}
+              placeholder="邀请口令"
+              aria-label="邀请口令"
+              autoComplete="off"
+              className={`${fieldClass} text-center tracking-[0.18em]`}
+            />
+            {error ? (
+              <p role="alert" className="text-blush text-[13px] leading-relaxed">
+                {error}
+              </p>
+            ) : null}
+            <button type="submit" disabled={busy || !code.trim()} className={primaryClass}>
+              {busy ? '正在核对…' : '进入信箱'}
+            </button>
+          </form>
+        </Chamber>
       ) : null}
 
       {phase === 'login' ? (
-        <div className={gateWrap}>
-          <div className="text-dream-500 text-[10.5px] tracking-[0.32em]">SIGN IN</div>
+        <Chamber>
+          <PostboxMark />
+          <h2>{otpSent ? '验证码已经寄出' : '留下邮箱，领一枚钥匙'}</h2>
+          <p className="text-ink-2 mt-3 text-center text-[15px] leading-[1.85]">
+            {otpSent
+              ? `验证码已发到 ${email}，填进来就能进入。`
+              : '输入邮箱，我们会寄一枚一次性验证码给你。'}
+          </p>
+
           {!otpSent ? (
-            <form onSubmit={submitEmail} className="flex w-full max-w-xs flex-col gap-3">
-              <p className="text-ink-3 text-[13px] leading-[1.9] tracking-[0.04em]">
-                留下你的邮箱，收到验证码即可进入。
-              </p>
+            <form onSubmit={submitEmail} className="mt-8 flex flex-col gap-3">
               <input
                 type="email"
                 value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                onChange={(e) => {
+                  setEmail(e.target.value)
+                  setError('')
+                }}
                 placeholder="你的邮箱"
                 aria-label="邮箱"
-                className={`${inputClass} text-center`}
+                autoComplete="email"
+                className={`${fieldClass} text-center`}
               />
-              <button
-                type="submit"
-                disabled={busy || !email.trim()}
-                className="bg-dream-500/15 text-dream-300 hover:bg-dream-500/25 rounded-lg px-5 py-2.5 text-[13px] tracking-[0.14em] transition-colors duration-300 disabled:opacity-40"
-              >
-                {busy ? '发送中…' : '发送验证码'}
+              {error ? (
+                <p role="alert" className="text-blush text-[13px] leading-relaxed">
+                  {error}
+                </p>
+              ) : null}
+              <button type="submit" disabled={busy || !email.trim()} className={primaryClass}>
+                {busy ? '发送中…' : '寄出验证码'}
               </button>
             </form>
           ) : (
-            <form onSubmit={submitOtp} className="flex w-full max-w-xs flex-col gap-3">
-              <p className="text-ink-3 text-[13px] leading-[1.9] tracking-[0.04em]">
-                验证码已发到 {email}，请输入。
-              </p>
+            <form onSubmit={submitOtp} className="mt-8 flex flex-col gap-3">
               <input
                 type="text"
                 inputMode="numeric"
                 value={otp}
-                onChange={(e) => setOtp(e.target.value)}
+                onChange={(e) => {
+                  setOtp(e.target.value)
+                  setError('')
+                }}
                 placeholder="验证码"
                 aria-label="验证码"
-                className={`${inputClass} text-center text-[16px] tracking-[0.3em]`}
+                autoComplete="one-time-code"
+                className={`${fieldClass} text-center tracking-[0.3em]`}
               />
-              <button
-                type="submit"
-                disabled={busy || !otp.trim()}
-                className="bg-dream-500/15 text-dream-300 hover:bg-dream-500/25 rounded-lg px-5 py-2.5 text-[13px] tracking-[0.14em] transition-colors duration-300 disabled:opacity-40"
-              >
-                {busy ? '验证中…' : '进入'}
+              {error ? (
+                <p role="alert" className="text-blush text-[13px] leading-relaxed">
+                  {error}
+                </p>
+              ) : null}
+              <button type="submit" disabled={busy || !otp.trim()} className={primaryClass}>
+                {busy ? '验证中…' : '进入信箱'}
               </button>
             </form>
           )}
-          {error ? <p className="text-[12px] text-red-400/80">{error}</p> : null}
-        </div>
+        </Chamber>
       ) : null}
 
       {phase === 'naming' ? (
-        <form onSubmit={submitName} className={`${gateWrap} mx-auto max-w-sm`}>
-          <div className="text-dream-500 text-[10.5px] tracking-[0.32em]">YOUR NAME</div>
-          <p className="text-ink-3 text-[13px] leading-[1.9] tracking-[0.04em]">
-            给自己取个名字，私信里会显示它。
+        <Chamber>
+          <PostboxMark />
+          <h2>给信封签上你的名字</h2>
+          <p className="text-ink-2 mt-3 text-center text-[15px] leading-[1.85]">
+            这个名字会出现在你写下的每一封私信旁边。
           </p>
-          <div className="flex w-full gap-2">
+          <form onSubmit={submitName} className="mt-8 flex flex-col gap-3">
             <input
               value={nickname}
-              onChange={(e) => setNickname(e.target.value)}
+              onChange={(e) => {
+                setNickname(e.target.value)
+                setError('')
+              }}
               placeholder="你的名字"
               aria-label="昵称"
               maxLength={20}
-              className={inputClass}
+              className={`${fieldClass} text-center`}
             />
-            <button
-              type="submit"
-              disabled={busy || !nickname.trim()}
-              className="bg-dream-500/15 text-dream-300 hover:bg-dream-500/25 shrink-0 rounded-lg px-4 py-2.5 text-[13px] tracking-[0.1em] transition-colors duration-300 disabled:opacity-40"
-            >
-              保存
+            {error ? (
+              <p role="alert" className="text-blush text-[13px] leading-relaxed">
+                {error}
+              </p>
+            ) : null}
+            <button type="submit" disabled={busy || !nickname.trim()} className={primaryClass}>
+              {busy ? '保存中…' : '签好名字'}
             </button>
-          </div>
-        </form>
+          </form>
+        </Chamber>
       ) : null}
 
       {phase === 'ready' && profile ? (
-        <div>
-          <div className="flex items-baseline justify-between gap-4">
-            <div className="text-dream-500 text-[10.5px] tracking-[0.32em]">LETTERS</div>
-            <button
-              type="button"
-              onClick={doLogout}
-              className="text-ink-3 hover:text-ink text-[11px] tracking-[0.08em] transition-colors"
-            >
+        <div className="mx-auto w-full max-w-4xl px-1">
+          <header className="border-line flex flex-wrap items-end justify-between gap-4 border-b pb-5">
+            <div>
+              <h2 className="text-ink font-serif text-[1.25rem] leading-tight">私信信箱</h2>
+              <p className="text-ink-3 mt-1.5 text-[13px] leading-relaxed tabular-nums">
+                {isOwner ? '与访客之间的往返信件' : '只属于你与站主的往来'}
+              </p>
+            </div>
+            <button type="button" onClick={doLogout} className={quietClass}>
               退出（{profile.name || '未命名'}）
             </button>
-          </div>
+          </header>
 
           {isOwner ? (
-            <div className="mt-6 grid gap-6 sm:grid-cols-[200px_1fr]">
-              <aside className="border-line/70 border-r pr-4 sm:min-h-[50vh]">
+            <div className="mt-6 grid gap-6 sm:grid-cols-[210px_1fr]">
+              <aside className="border-line sm:border-r sm:pr-5">
                 {partners.length ? (
                   <ul className="space-y-1">
-                    {partners.map((p) => (
-                      <li key={p.id}>
-                        <button
-                          type="button"
-                          onClick={() => setActivePartner(p.id)}
-                          className={`w-full truncate rounded-lg px-3 py-2 text-left text-[13px] tracking-[0.04em] transition-colors ${
-                            activePartner === p.id
-                              ? 'bg-dream-500/15 text-dream-300'
-                              : 'text-ink-2 hover:text-ink hover:bg-surface'
-                          }`}
-                        >
-                          {p.name || '某位访客'}
-                        </button>
-                      </li>
-                    ))}
+                    {partners.map((p) => {
+                      const active = activePartner === p.id
+                      return (
+                        <li key={p.id}>
+                          <button
+                            type="button"
+                            onClick={() => setActivePartner(p.id)}
+                            aria-current={active ? 'true' : undefined}
+                            className={`w-full truncate rounded-xl px-3 py-2.5 text-left text-[14px] transition-[background-color,color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                              active
+                                ? 'bg-dream-500/15 text-dream-300'
+                                : 'text-ink-2 hover:bg-surface/80 hover:text-ink'
+                            }`}
+                          >
+                            {p.name || '某位访客'}
+                          </button>
+                        </li>
+                      )
+                    })}
                   </ul>
                 ) : (
-                  <p className="text-ink-3 text-[12px] leading-relaxed tracking-[0.04em]">
-                    还没有人私信过你。
-                  </p>
+                  <p className="text-ink-3 px-1 text-[13px] leading-[1.9]">还没有人私信过你。</p>
                 )}
               </aside>
 
@@ -374,18 +470,20 @@ export default function Messages() {
               />
             </div>
           ) : (
-            <ChatPane
-              messages={messages}
-              active={activePartner}
-              partnerName="站主"
-              draft={draft}
-              setDraft={setDraft}
-              busy={busy}
-              error={error}
-              onSubmit={sendMessage}
-              bottomRef={bottomRef}
-              mine={profile.id}
-            />
+            <div className="mt-6">
+              <ChatPane
+                messages={messages}
+                active={activePartner}
+                partnerName="站主"
+                draft={draft}
+                setDraft={setDraft}
+                busy={busy}
+                error={error}
+                onSubmit={sendMessage}
+                bottomRef={bottomRef}
+                mine={profile.id}
+              />
+            </div>
           )}
         </div>
       ) : null}
@@ -417,28 +515,34 @@ function ChatPane({
   mine: string
 }) {
   return (
-    <div className="flex flex-col">
-      <div className="text-ink-3 mb-3 text-[11.5px] tracking-[0.08em]">
-        与 <span className="text-ink">{partnerName}</span> 的对话
+    <section className="flex min-w-0 flex-col">
+      <div className="border-line flex items-baseline justify-between gap-3 border-b pb-3">
+        <p className="text-ink-2 text-[14px] leading-relaxed">
+          与 <span className="text-ink">{partnerName}</span> 的对话
+        </p>
+        <span className="text-ink-3 shrink-0 text-[13px] tabular-nums">{messages.length} 封</span>
       </div>
 
-      <div className="hairline flex min-h-[320px] flex-col gap-4 py-4">
+      <div className="flex max-h-[52vh] min-h-[300px] flex-col gap-5 overflow-y-auto py-5 pr-1">
         {messages.length ? (
           messages.map((m) => {
             const isMine = m.owner_id === mine
             return (
               <div key={m.id} className={`flex ${isMine ? 'justify-end' : 'justify-start'}`}>
-                <div className={`max-w-[80%] ${isMine ? 'text-right' : 'text-left'}`}>
-                  <div className="text-ink-3 text-[10.5px] tracking-[0.06em]">
-                    {m.owner_name || '某位访客'} ·{' '}
-                    {new Date(m.created_at).toLocaleString('zh-CN', {
-                      month: '2-digit',
-                      day: '2-digit',
-                      hour: '2-digit',
-                      minute: '2-digit',
-                    })}
+                <div
+                  className={`flex max-w-[82%] flex-col ${isMine ? 'items-end' : 'items-start'}`}
+                >
+                  <div className="text-ink-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] tabular-nums">
+                    <span className={isMine ? 'text-dream-300' : 'text-ink-2'}>
+                      {m.owner_name || '某位访客'}
+                    </span>
+                    <time dateTime={m.created_at}>{formatStamp(m.created_at)}</time>
                   </div>
-                  <p className="text-ink mt-1 text-[14px] leading-[1.85] whitespace-pre-wrap">
+                  <p
+                    className={`text-ink mt-2 rounded-[16px] border px-4 py-3 text-[15px] leading-[1.8] whitespace-pre-wrap ${
+                      isMine ? 'border-dream-500/30 bg-dream-500/15' : 'border-line bg-surface/70'
+                    }`}
+                  >
                     {m.content}
                   </p>
                 </div>
@@ -446,31 +550,37 @@ function ChatPane({
             )
           })
         ) : (
-          <p className="text-ink-3 py-16 text-center text-[13px] tracking-[0.04em]">
+          <p className="text-ink-3 py-16 text-center text-[13px] leading-[1.9]">
             {active ? '还没有消息，写点什么吧。' : '从左侧选一个人开始对话。'}
           </p>
         )}
         <div ref={bottomRef} />
       </div>
 
-      <form onSubmit={onSubmit} className="mt-4 flex gap-2">
-        <input
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          placeholder="写私信…"
-          aria-label="私信内容"
-          disabled={!active}
-          className={inputClass}
-        />
-        <button
-          type="submit"
-          disabled={busy || !draft.trim() || !active}
-          className="bg-dream-500/15 text-dream-300 hover:bg-dream-500/25 shrink-0 rounded-lg px-4 py-2.5 text-[13px] tracking-[0.1em] transition-colors duration-300 disabled:opacity-40"
-        >
-          发送
-        </button>
+      <form onSubmit={onSubmit} className="border-line mt-1 flex flex-col gap-3 border-t pt-4">
+        <div className="flex items-end gap-2">
+          <input
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            placeholder="写私信…"
+            aria-label="私信内容"
+            disabled={!active}
+            className={`${fieldClass} disabled:bg-dream-500/50 flex-1 disabled:text-white/85`}
+          />
+          <button
+            type="submit"
+            disabled={busy || !draft.trim() || !active}
+            className={`${primaryClass} shrink-0 px-5`}
+          >
+            发送
+          </button>
+        </div>
+        {error ? (
+          <p role="alert" className="text-blush text-[13px] leading-relaxed">
+            {error}
+          </p>
+        ) : null}
       </form>
-      {error ? <p className="mt-2 text-[12px] text-red-400/80">{error}</p> : null}
-    </div>
+    </section>
   )
 }

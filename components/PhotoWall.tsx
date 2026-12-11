@@ -6,6 +6,8 @@ import type { Photo } from '@/lib/photos'
 
 const pad = (n: number) => String(n).padStart(2, '0')
 
+const EASE = 'ease-[cubic-bezier(0.22,1,0.36,1)]'
+
 const Arrow = ({ dir }: { dir: 'left' | 'right' }) => (
   <svg width="22" height="22" viewBox="0 0 22 22" fill="none" aria-hidden>
     <path
@@ -36,6 +38,36 @@ function balanceForColumns(photos: Photo[], cols = 3) {
 }
 
 type Filter = { type: 'all' } | { type: 'year'; value: number } | { type: 'tag'; value: string }
+
+function FilterTab({
+  label,
+  count,
+  active,
+  onClick,
+}: {
+  label: string
+  count: number
+  active: boolean
+  onClick: () => void
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={active}
+      className={[
+        'flex shrink-0 items-baseline gap-1.5 border-b-2 pb-2.5 text-[13px] tabular-nums',
+        `transition-[color,border-color] duration-300 ${EASE}`,
+        active
+          ? 'border-absurd text-ink'
+          : 'text-ink-3 hover:border-line hover:text-ink-2 border-transparent',
+      ].join(' ')}
+    >
+      <span className="font-sans">{label}</span>
+      <span className={active ? 'text-ink-2' : 'text-ink-3/70'}>{count}</span>
+    </button>
+  )
+}
 
 export default function PhotoWall({ photos }: { photos: Photo[] }) {
   const [active, setActive] = useState<number | null>(null)
@@ -88,73 +120,49 @@ export default function PhotoWall({ photos }: { photos: Photo[] }) {
   if (!photos.length) {
     return (
       <div className="hairline py-16 text-center">
-        <p className="text-ink-3 text-[13px] tracking-[0.08em]">还没有照片</p>
+        <p className="text-ink-3 text-[13px] tabular-nums">还没有照片</p>
       </div>
     )
   }
 
   const current = active === null ? null : list[active]
 
-  const chipClass = (isActive: boolean) =>
-    [
-      'text-[11.5px] tracking-[0.08em] transition-colors duration-300',
-      isActive ? 'text-dream-500' : 'text-ink-2 hover:text-ink',
-    ].join(' ')
-
   return (
     <>
       {photos.length > 1 ? (
-        <div className="mb-5 flex flex-wrap items-center gap-x-4 gap-y-2">
-          <button
-            type="button"
-            onClick={() => applyFilter({ type: 'all' })}
-            className={chipClass(filter.type === 'all')}
+        <div className="-mx-5 mb-7 [scrollbar-width:none] overflow-x-auto px-5 sm:mx-0 sm:px-0 [&::-webkit-scrollbar]:hidden">
+          <div
+            role="group"
+            aria-label="照片筛选"
+            className="border-line/60 flex min-w-max items-center gap-6 border-b"
           >
-            全部
-            <span className="text-ink-3 ml-1 font-mono text-[10px]">{photos.length}</span>
-          </button>
+            <FilterTab
+              label="全部"
+              count={photos.length}
+              active={filter.type === 'all'}
+              onClick={() => applyFilter({ type: 'all' })}
+            />
 
-          {years.length > 1 ? (
-            <>
-              <span className="text-ink-3/50 text-[11px]">/</span>
-              {years.map((year) => {
-                const count = photos.filter((p) => p.date.startsWith(String(year))).length
-                const isActive = filter.type === 'year' && filter.value === year
-                return (
-                  <button
-                    key={year}
-                    type="button"
-                    onClick={() => applyFilter({ type: 'year', value: year })}
-                    className={chipClass(isActive)}
-                  >
-                    {year}
-                    <span className="text-ink-3 ml-1 font-mono text-[10px]">{count}</span>
-                  </button>
-                )
-              })}
-            </>
-          ) : null}
+            {years.map((year) => (
+              <FilterTab
+                key={year}
+                label={String(year)}
+                count={photos.filter((p) => p.date.startsWith(String(year))).length}
+                active={filter.type === 'year' && filter.value === year}
+                onClick={() => applyFilter({ type: 'year', value: year })}
+              />
+            ))}
 
-          {tags.length ? (
-            <>
-              <span className="text-ink-3/50 text-[11px]">/</span>
-              {tags.map((tag) => {
-                const count = photos.filter((p) => p.tags.includes(tag)).length
-                const isActive = filter.type === 'tag' && filter.value === tag
-                return (
-                  <button
-                    key={tag}
-                    type="button"
-                    onClick={() => applyFilter({ type: 'tag', value: tag })}
-                    className={chipClass(isActive)}
-                  >
-                    {tag}
-                    <span className="text-ink-3 ml-1 font-mono text-[10px]">{count}</span>
-                  </button>
-                )
-              })}
-            </>
-          ) : null}
+            {tags.map((tag) => (
+              <FilterTab
+                key={tag}
+                label={tag}
+                count={photos.filter((p) => p.tags.includes(tag)).length}
+                active={filter.type === 'tag' && filter.value === tag}
+                onClick={() => applyFilter({ type: 'tag', value: tag })}
+              />
+            ))}
+          </div>
         </div>
       ) : null}
 
@@ -162,13 +170,20 @@ export default function PhotoWall({ photos }: { photos: Photo[] }) {
         key={`${filter.type}-${'value' in filter ? filter.value : 'all'}`}
         className="columns-1 gap-3 sm:columns-2 sm:gap-4 lg:columns-3"
       >
-        {arranged.map(({ photo, index }) => (
+        {arranged.map(({ photo, index }, position) => (
           <button
             key={photo.slug}
             type="button"
             onClick={() => setActive(index)}
             aria-label={`查看照片：${photo.caption ?? photo.slug}`}
-            className="group bg-surface focus-visible:outline-dream-500 relative mb-3 block w-full animate-[fadeIn_.45s_ease_both] cursor-zoom-in break-inside-avoid overflow-hidden rounded-[3px] focus-visible:outline-2 focus-visible:outline-offset-2 sm:mb-4"
+            className={[
+              'group border-line/70 bg-surface relative mb-3 block w-full cursor-zoom-in break-inside-avoid overflow-hidden rounded-[14px] border sm:mb-4',
+              `transition-[transform,opacity,border-color,box-shadow] duration-500 ${EASE}`,
+              'hover:border-dream-400/50 hover:shadow-[0_24px_60px_-32px_rgba(0,47,167,0.65)]',
+              'focus-visible:outline-dream-500 focus-visible:outline-2 focus-visible:outline-offset-2',
+              'animate-[fadeIn_.45s_ease_both] motion-reduce:animate-none',
+              position % 2 === 0 ? 'absurd-tilt' : 'absurd-tilt-alt',
+            ].join(' ')}
           >
             <Image
               src={photo.src}
@@ -176,16 +191,20 @@ export default function PhotoWall({ photos }: { photos: Photo[] }) {
               width={photo.width}
               height={photo.height}
               sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-              className="h-auto w-full transition-transform duration-[900ms] ease-out group-hover:scale-[1.035]"
+              className={`h-auto w-full transition-transform duration-[900ms] ${EASE} group-hover:scale-[1.035] motion-reduce:transform-none motion-reduce:transition-none`}
             />
 
-            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/55 via-black/0 to-black/0 opacity-0 transition-opacity duration-500 group-hover:opacity-100" />
+            <div
+              className={`pointer-events-none absolute inset-0 bg-gradient-to-t from-[#03060f]/75 via-[#03060f]/10 to-transparent opacity-0 transition-opacity duration-500 ${EASE} group-hover:opacity-100 group-focus-visible:opacity-100 motion-reduce:transition-none`}
+            />
 
-            <div className="pointer-events-none absolute inset-x-0 bottom-0 translate-y-2 p-4 text-left opacity-0 transition-all duration-500 group-hover:translate-y-0 group-hover:opacity-100">
-              <p className="font-serif text-[14px] leading-snug text-white/95">
+            <div
+              className={`pointer-events-none absolute inset-x-0 bottom-0 translate-y-2 p-4 text-left opacity-0 transition-[transform,opacity] duration-500 ${EASE} group-hover:translate-y-0 group-hover:opacity-100 group-focus-visible:translate-y-0 group-focus-visible:opacity-100 motion-reduce:transform-none motion-reduce:transition-none`}
+            >
+              <p className="font-serif text-[15px] leading-snug text-white">
                 {photo.caption ?? '无题'}
               </p>
-              <p className="mt-1 font-mono text-[10.5px] tracking-[0.14em] text-white/60">
+              <p className="mt-1 text-[13px] text-white/70 tabular-nums">
                 {photo.date}
                 {photo.place ? ` · ${photo.place}` : ''}
               </p>
@@ -195,9 +214,7 @@ export default function PhotoWall({ photos }: { photos: Photo[] }) {
       </div>
 
       {!list.length ? (
-        <p className="text-ink-3 py-16 text-center text-[13px] tracking-[0.08em]">
-          没有符合条件的照片
-        </p>
+        <p className="text-ink-3 py-16 text-center text-[13px] tabular-nums">没有符合条件的照片</p>
       ) : null}
 
       {current ? (
@@ -205,7 +222,7 @@ export default function PhotoWall({ photos }: { photos: Photo[] }) {
           role="dialog"
           aria-modal="true"
           aria-label="照片查看"
-          className="fixed inset-0 z-80 bg-[#05070d]/94 backdrop-blur-sm"
+          className="fixed inset-0 z-80 bg-[#030616]/98 backdrop-blur-2xl"
           style={{ animation: 'fadeIn .22s ease both' }}
         >
           <button
@@ -217,16 +234,22 @@ export default function PhotoWall({ photos }: { photos: Photo[] }) {
 
           <div className="pointer-events-none relative flex h-full flex-col">
             <div className="pointer-events-auto flex items-center justify-between px-5 py-4 sm:px-8">
-              <span className="font-mono text-[11px] tracking-[0.24em] text-white/45">
-                {pad((active ?? 0) + 1)} / {pad(list.length)}
+              <span
+                aria-live="polite"
+                className="text-[13px] tracking-[0.2em] text-white/80 tabular-nums"
+              >
+                <span className="text-white">{pad((active ?? 0) + 1)}</span>
+                <span className="mx-1.5 text-white/40">/</span>
+                {pad(list.length)}
               </span>
+
               <button
                 type="button"
                 onClick={close}
                 aria-label="关闭"
-                className="p-2 text-white/55 transition-colors hover:text-white"
+                className={`rounded-full border border-white/15 bg-white/[0.06] p-2.5 text-white/70 backdrop-blur-md transition-colors duration-300 ${EASE} focus-visible:outline-dream-400 hover:border-white/30 hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 motion-reduce:transition-none`}
               >
-                <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden>
+                <svg width="16" height="16" viewBox="0 0 18 18" fill="none" aria-hidden>
                   <path
                     d="M3.5 3.5l11 11M14.5 3.5l-11 11"
                     stroke="currentColor"
@@ -237,12 +260,12 @@ export default function PhotoWall({ photos }: { photos: Photo[] }) {
               </button>
             </div>
 
-            <div className="relative flex min-h-0 flex-1 items-center justify-center px-12 sm:px-20">
+            <div className="relative flex min-h-0 flex-1 items-center justify-center px-4 sm:px-20">
               <button
                 type="button"
                 onClick={() => step(-1)}
                 aria-label="上一张"
-                className="pointer-events-auto absolute left-1 p-3 text-white/40 transition-colors hover:text-white sm:left-6"
+                className={`pointer-events-auto absolute left-2 z-10 hidden rounded-full border border-white/15 bg-white/[0.06] p-2.5 text-white/60 backdrop-blur-md transition-colors duration-300 sm:left-6 sm:flex ${EASE} focus-visible:outline-dream-400 hover:border-white/30 hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 motion-reduce:transition-none`}
               >
                 <Arrow dir="left" />
               </button>
@@ -255,7 +278,7 @@ export default function PhotoWall({ photos }: { photos: Photo[] }) {
                 height={current.height}
                 sizes="90vw"
                 priority
-                className="max-h-[74vh] w-auto max-w-full rounded-[2px] object-contain"
+                className="h-auto max-h-[76vh] w-auto max-w-[90vw] rounded-[10px] object-contain shadow-[0_0_0_1px_rgba(255,255,255,0.10),0_40px_120px_-36px_rgba(0,47,167,0.9)] sm:max-w-[82vw]"
                 style={{ animation: 'zoomIn .32s cubic-bezier(.22,1,.36,1) both' }}
               />
 
@@ -263,19 +286,45 @@ export default function PhotoWall({ photos }: { photos: Photo[] }) {
                 type="button"
                 onClick={() => step(1)}
                 aria-label="下一张"
-                className="pointer-events-auto absolute right-1 p-3 text-white/40 transition-colors hover:text-white sm:right-6"
+                className={`pointer-events-auto absolute right-2 z-10 hidden rounded-full border border-white/15 bg-white/[0.06] p-2.5 text-white/60 backdrop-blur-md transition-colors duration-300 sm:right-6 sm:flex ${EASE} focus-visible:outline-dream-400 hover:border-white/30 hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 motion-reduce:transition-none`}
               >
                 <Arrow dir="right" />
               </button>
             </div>
 
-            <div className="pointer-events-auto max-h-[42vh] overflow-y-auto px-6 pb-8 text-center sm:pb-10">
+            <div className="pointer-events-auto flex items-center justify-center gap-5 px-6 pt-3 sm:hidden">
+              <button
+                type="button"
+                onClick={() => step(-1)}
+                aria-label="上一张"
+                className={`rounded-full border border-white/15 bg-white/[0.06] p-2.5 text-white/70 backdrop-blur-md transition-colors duration-300 ${EASE} focus-visible:outline-dream-400 hover:border-white/30 hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 motion-reduce:transition-none`}
+              >
+                <Arrow dir="left" />
+              </button>
+
+              <span className="text-[13px] tracking-[0.2em] text-white/80 tabular-nums">
+                <span className="text-white">{pad((active ?? 0) + 1)}</span>
+                <span className="mx-1.5 text-white/40">/</span>
+                {pad(list.length)}
+              </span>
+
+              <button
+                type="button"
+                onClick={() => step(1)}
+                aria-label="下一张"
+                className={`rounded-full border border-white/15 bg-white/[0.06] p-2.5 text-white/70 backdrop-blur-md transition-colors duration-300 ${EASE} focus-visible:outline-dream-400 hover:border-white/30 hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 motion-reduce:transition-none`}
+              >
+                <Arrow dir="right" />
+              </button>
+            </div>
+
+            <div className="pointer-events-auto max-h-[38vh] overflow-y-auto px-6 pb-8 text-center sm:pb-10">
               {current.caption ? (
-                <p className="font-serif text-[15px] tracking-[0.04em] text-white/90">
+                <p className="font-serif text-[15px] leading-relaxed tracking-[0.02em] text-white/90">
                   {current.caption}
                 </p>
               ) : null}
-              <p className="mt-2 font-mono text-[10.5px] tracking-[0.18em] text-white/40">
+              <p className="mt-2 text-[13px] tracking-[0.12em] text-white/45 tabular-nums">
                 {current.date}
                 {current.place ? ` · ${current.place}` : ''}
               </p>

@@ -25,6 +25,10 @@ export default function Drift({
     let raf = 0
     const update = () => {
       raf = 0
+      if (window.innerWidth < 640) {
+        el.style.transform = ''
+        return
+      }
       const rect = el.getBoundingClientRect()
       const offset = (rect.top + rect.height / 2 - window.innerHeight / 2) * speed
       el.style.transform = `translate3d(0, ${(-offset).toFixed(1)}px, 0)`

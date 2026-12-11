@@ -5,11 +5,13 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /* ============================================================
-   设计系统 · DreamLand / 氤氲克莱因蓝
-   International Klein Blue（#002FA7）：深邃饱和、会发光的蓝
-   一切浸在蓝色的薄雾里 —— 无硬边框，只有溶解的蓝色边缘
+   The Lucid Absurdity · 清醒梦剧场
+   DreamLand Design System
+   Magritte × Dalí × Escher — 克莱因蓝的深渊，一枚酸月黄的青苹果。
+   全部动效只触碰 transform / opacity / clip-path（偶有 filter）
    ============================================================ */
 @theme {
+  /* ---- 字体：严格两族。mono 仅留给正文代码块，UI 一律不用 ---- */
   --font-sans:
     -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB',
     'Microsoft YaHei', ui-sans-serif, sans-serif;
@@ -17,42 +19,55 @@
     'Noto Serif SC', 'Source Han Serif SC', 'Songti SC', 'SimSun', Georgia, 'Times New Roman', serif;
   --font-mono: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace;
 
-  /* 深蓝夜色与冷白 */
-  --color-paper: #070b18;
-  --color-surface: #0c1224;
-  --color-ink: #e8edf7;
-  --color-ink-2: #93a0b8;
-  --color-ink-3: #64718c;
-  --color-line: #18213a;
+  /* ---- 天鹅绒群青深渊（暗色为默认） ---- */
+  --color-paper: #04071d;
+  --color-surface: #091032;
+  --color-ink: #f0f4ff;
+  --color-ink-2: #a5b4d6;
+  --color-ink-3: #6e7fa8;
+  --color-line: rgba(134, 165, 255, 0.16);
 
-  /* 克莱因蓝（International Klein Blue · IKB #002FA7）—— 主强调 */
-  --color-dream-50: #eaf0ff;
-  --color-dream-100: #d3deff;
-  --color-dream-200: #aec3ff;
-  --color-dream-300: #86a5ff;
-  --color-dream-400: #5e81ff;
-  --color-dream-500: #2f56e8;
+  /* ---- 克莱因蓝光谱（International Klein Blue） ---- */
+  --color-dream-50: #eef2ff;
+  --color-dream-100: #dbe3ff;
+  --color-dream-200: #b8c9ff;
+  --color-dream-300: #8ea9ff;
+  --color-dream-400: #5c82ff;
+  --color-dream-500: #1b4dff;
   --color-dream-600: #002fa7;
-  --color-dream-700: #00247e;
-  --color-dream-800: #00195c;
-  --color-dream-900: #001140;
+  --color-dream-700: #00257f;
+  --color-dream-800: #001b5c;
+  --color-dream-900: #00133f;
 
-  /* 青蓝氤氲（次强调） */
-  --color-mist-300: #a8c6e0;
-  --color-mist-500: #79a3c9;
-  --color-mist-700: #527ba0;
+  /* ---- 青蓝氤氲 ---- */
+  --color-mist-300: #9bc5e8;
+  --color-mist-500: #6ba1d1;
+  --color-mist-700: #4678a6;
 
-  --color-primary-50: #eaf0ff;
-  --color-primary-100: #d3deff;
-  --color-primary-200: #aec3ff;
-  --color-primary-300: #86a5ff;
-  --color-primary-400: #5e81ff;
-  --color-primary-500: #2f56e8;
+  /* ---- 主色别名（向后兼容） ---- */
+  --color-primary-50: #eef2ff;
+  --color-primary-100: #dbe3ff;
+  --color-primary-200: #b8c9ff;
+  --color-primary-300: #8ea9ff;
+  --color-primary-400: #5c82ff;
+  --color-primary-500: #1b4dff;
   --color-primary-600: #002fa7;
-  --color-primary-700: #00247e;
-  --color-primary-800: #00195c;
-  --color-primary-900: #001140;
+  --color-primary-700: #00257f;
+  --color-primary-800: #001b5c;
+  --color-primary-900: #00133f;
   --color-primary-950: #000b28;
+
+  /* ---- 超现实反色彩：酸月黄 + 清醒珊瑚 ---- */
+  --color-absurd: #e8ff47;
+  --color-blush: #ff5e7e;
+
+  /* ---- 严格三号正文尺度 ---- */
+  --text-heading: 1.5rem;
+  --text-heading--line-height: 1.32;
+  --text-body: 0.9375rem;
+  --text-body--line-height: 1.78;
+  --text-sm: 0.8125rem;
+  --text-sm--line-height: 1.6;
 
   --line-height-11: 2.75rem;
   --line-height-12: 3rem;
@@ -66,34 +81,34 @@
   --radius-card: 2px;
 }
 
-/* 浅色 = 显影过度：乳白灰，像晒白了的照片。
-   只在 html.light 下生效 —— 没有类时一律按暗色渲染，避免首屏闪白。 */
-html.light {
-  --color-paper: #eef1f7;
-  --color-surface: #f6f8fb;
-  --color-ink: #111527;
-  --color-ink-2: #47506a;
-  --color-ink-3: #7a8494;
-  --color-line: #d4dae8;
-
-  --color-dream-300: #5e81ff;
-  --color-dream-400: #2f56e8;
-  --color-dream-500: #002fa7;
-  --color-dream-600: #00237d;
-  --color-mist-300: #6f9ac2;
-  --color-mist-500: #4a79a5;
-  --color-mist-700: #355f87;
-}
-
-/* 天光：从上方漏下来的一点克莱因蓝，越往下越暗（默认按暗底取值） */
+/* ---- 天光：默认暗底取值 ---- */
 :root {
-  --sky: rgba(47, 86, 232, 0.17);
-  --sky-hi: rgba(134, 165, 255, 0.14);
+  --sky: rgba(27, 77, 255, 0.2);
+  --sky-hi: rgba(138, 165, 255, 0.16);
+  --ghost-x: 1.5px;
+  --ghost-y: -1.5px;
+  --ghost-a: 0.38;
+  --ghost-color: var(--color-dream-400);
+  --ghost-halo: color-mix(in oklab, var(--color-dream-500) 55%, transparent);
 }
 
-html.light {
-  --sky: rgba(0, 47, 167, 0.08);
-  --sky-hi: rgba(94, 129, 255, 0.12);
+/* ============================================================
+   荒诞梦 · Absurd Dream Mode
+   群青偏紫的电离，天空中升起一枚蚀刻的酸月。
+   ============================================================ */
+html[data-dream='absurd'] {
+  --color-dream-400: #8b5cf6;
+  --color-dream-300: #a78bfa;
+  --color-dream-500: #5b21b6;
+
+  --ghost-x: 2.5px;
+  --ghost-y: -2.5px;
+  --ghost-a: 0.6;
+  --ghost-color: var(--color-absurd);
+  --ghost-halo: color-mix(in oklab, var(--color-blush) 62%, transparent);
+
+  --sky: rgba(139, 92, 246, 0.24);
+  --sky-hi: rgba(232, 255, 71, 0.13);
 }
 
 @layer base {
@@ -101,17 +116,20 @@ html.light {
     background-color: var(--color-paper);
     scroll-behavior: smooth;
     text-rendering: optimizeLegibility;
+    -webkit-tap-highlight-color: transparent;
   }
 
   body {
     background: transparent;
     color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-variant-numeric: tabular-nums;
     font-feature-settings:
       'tnum' on,
       'kern' on;
   }
 
-  /* 暮色天空：上亮下暗，像天还没亮透 */
+  /* 梦的天空：上方漏下的一束蓝，越往下越沉 */
   body::before {
     content: '';
     position: fixed;
@@ -120,11 +138,35 @@ html.light {
     pointer-events: none;
     background:
       radial-gradient(120% 70% at 50% -18%, var(--sky-hi) 0%, transparent 58%),
+      radial-gradient(90% 60% at 18% -6%, var(--sky) 0%, transparent 62%),
+      radial-gradient(
+        60% 45% at 88% 4%,
+        color-mix(in oklab, var(--color-blush) 8%, transparent) 0%,
+        transparent 70%
+      );
+    transition: background 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  /* 荒诞梦：蚀月与群青的双色调天空 */
+  html[data-dream='absurd'] body::before {
+    background:
+      radial-gradient(
+        42% 30% at 76% 2%,
+        color-mix(in oklab, var(--color-absurd) 22%, transparent) 0%,
+        transparent 66%
+      ),
+      radial-gradient(
+        58% 42% at 78% 4%,
+        color-mix(in oklab, var(--color-dream-400) 34%, transparent) 0%,
+        transparent 62%
+      ),
+      radial-gradient(120% 70% at 50% -18%, var(--sky-hi) 0%, transparent 58%),
       radial-gradient(90% 60% at 18% -6%, var(--sky) 0%, transparent 62%);
   }
 
   ::selection {
-    background: color-mix(in oklab, var(--color-dream-500) 22%, transparent);
+    background: color-mix(in oklab, var(--color-dream-500) 26%, transparent);
+    color: var(--color-ink);
   }
 
   h1,
@@ -146,7 +188,7 @@ html.light {
   }
 
   html.dark body::after {
-    opacity: 0.04;
+    opacity: 0.045;
     mix-blend-mode: screen;
   }
 
@@ -165,31 +207,38 @@ html.light {
     position: absolute;
     inset: 0;
     z-index: -1;
-    transform: translate(1.5px, -1.5px);
-    opacity: 0.38;
-    color: var(--color-dream-400);
-    text-shadow: 0 0 12px color-mix(in oklab, var(--color-dream-500) 55%, transparent);
+    transform: translate(var(--ghost-x, 1.5px), var(--ghost-y, -1.5px));
+    opacity: var(--ghost-a, 0.38);
+    color: var(--ghost-color, var(--color-dream-400));
+    text-shadow: 0 0 12px var(--ghost-halo, transparent);
     filter: blur(0.4px);
     pointer-events: none;
     user-select: none;
+    transition:
+      transform 0.6s cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 0.6s cubic-bezier(0.22, 1, 0.36, 1),
+      color 0.6s cubic-bezier(0.22, 1, 0.36, 1);
   }
 
-  /* 入口：鼠标落到某一行，其余行失焦退开 */
+  /* 入口：鼠标落到某一行，其余行失焦退开 —— 荒诞版加了缩放与锐化对焦 */
   .entries .entry {
     transition:
-      filter 0.55s ease,
-      opacity 0.55s ease,
-      transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+      transform 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+      filter 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+      color 0.4s cubic-bezier(0.22, 1, 0.36, 1);
   }
   @media (hover: hover) {
     .entries:hover .entry {
       filter: blur(2.5px);
       opacity: 0.4;
+      transform: scale(0.985);
     }
-    .entries .entry:hover {
+    .entries .entry:hover,
+    .entries .entry:focus-visible {
       filter: none;
       opacity: 1;
-      transform: translateX(6px);
+      transform: translateX(6px) scale(1.015);
     }
   }
 
@@ -221,7 +270,8 @@ html.light {
   }
 
   a:focus-visible,
-  button:focus-visible {
+  button:focus-visible,
+  [tabindex]:focus-visible {
     outline: 2px solid;
     outline-offset: 3px;
     border-radius: 2px;
@@ -245,20 +295,19 @@ html.light {
     border-top: 1px solid var(--color-line);
   }
 
-  /* 克莱因蓝辉光：IKB 是「会发光的颜料」，给关键强调元素一层冷蓝光晕 */
+  /* 克莱因蓝辉光：IKB 是「会发光的颜料」 */
   .ikb-glow {
     box-shadow:
       0 0 0 1px color-mix(in oklab, var(--color-dream-500) 32%, transparent),
       0 0 26px color-mix(in oklab, var(--color-dream-500) 26%, transparent);
   }
 
-  /* 文字辉光：标题/强调字用，像霓虹蓝雾在字边晕开 */
+  /* 文字辉光 */
   .ikb-text-glow {
     text-shadow: 0 0 18px color-mix(in oklab, var(--color-dream-500) 55%, transparent);
   }
 
-  /* IKB 颜料晕染：悬停时克莱因蓝像一滴墨在水里晕开。
-     引用全局 SVG 滤镜 #ikb-ink（见 app/layout.tsx）做湍流有机边缘。 */
+  /* IKB 颜料晕染：悬停时克莱因蓝像一滴墨在水里晕开 */
   .ink-host {
     position: relative;
     z-index: 0;
@@ -282,7 +331,7 @@ html.light {
     );
     filter: url(#ikb-ink);
     transition:
-      opacity 0.7s ease,
+      opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1),
       transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
   }
   .ink-host:hover .ink-blob,
@@ -291,10 +340,11 @@ html.light {
     transform: translate(-50%, -50%) scale(1.34);
   }
 
+  /* 向后兼容：子页可能仍在用的微型标签。字号锁死在 13px，绝不更小 */
   .eyebrow {
-    font-size: 11px;
-    letter-spacing: 0.28em;
-    text-transform: uppercase;
+    font-size: 0.8125rem;
+    line-height: 1.6;
+    letter-spacing: 0.16em;
     color: var(--color-ink-3);
   }
 
@@ -320,18 +370,165 @@ html.light {
     width: 100%;
   }
 
-  /* 入场：逐行上浮 */
-  .rise {
-    animation: rise 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
-  }
-
-  /* 入场：从模糊到清晰 —— 醒来 */
-  .develop {
-    animation: develop 1.5s cubic-bezier(0.22, 1, 0.36, 1) both;
-  }
-
   .text-balance {
     text-wrap: balance;
+  }
+
+  /* ==========================================================
+     超现实门户 · Surreal Portals
+     四种有机形态：拱门 / 锁孔 / 椭圆 / 独石。
+     只用 transform / opacity / box-shadow / border-color 过渡。
+     ========================================================== */
+  .portal-arch,
+  .portal-keyhole,
+  .portal-oval,
+  .portal-monolith {
+    position: relative;
+    display: block;
+    isolation: isolate;
+    overflow: hidden;
+    background:
+      radial-gradient(
+        120% 90% at 50% 0%,
+        color-mix(in oklab, var(--color-dream-500) 14%, transparent) 0%,
+        transparent 62%
+      ),
+      color-mix(in oklab, var(--color-surface) 82%, transparent);
+    border: 1px solid var(--color-line);
+    transform: translateZ(0);
+    transition:
+      transform 0.6s cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 0.6s cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 0.6s cubic-bezier(0.22, 1, 0.36, 1),
+      border-color 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .portal-arch:hover,
+  .portal-arch:focus-visible,
+  .portal-keyhole:hover,
+  .portal-keyhole:focus-visible,
+  .portal-oval:hover,
+  .portal-oval:focus-visible,
+  .portal-monolith:hover,
+  .portal-monolith:focus-visible {
+    transform: translateY(-4px) scale(1.012);
+    border-color: color-mix(in oklab, var(--color-dream-400) 42%, var(--color-line));
+    box-shadow:
+      0 0 0 1px color-mix(in oklab, var(--color-dream-400) 26%, transparent),
+      0 22px 60px -30px color-mix(in oklab, var(--color-dream-500) 70%, transparent);
+  }
+
+  /* 拱门前的巨石：Magritte 的圆拱，内缘一圈发光 */
+  .portal-arch {
+    border-radius: 999px 999px var(--radius-card) var(--radius-card);
+  }
+  .portal-arch::before {
+    content: '';
+    position: absolute;
+    inset: 7px;
+    border-radius: inherit;
+    border: 1px solid color-mix(in oklab, var(--color-dream-400) 46%, transparent);
+    box-shadow: inset 0 0 34px color-mix(in oklab, var(--color-dream-500) 26%, transparent);
+    opacity: 0.66;
+    pointer-events: none;
+    transition: opacity 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .portal-arch:hover::before,
+  .portal-arch:focus-visible::before {
+    opacity: 1;
+  }
+
+  /* 锁孔：上圆下敞 */
+  .portal-keyhole {
+    border-radius: 46% 46% 14% 14% / 40% 40% 10% 10%;
+  }
+
+  /* 椭圆：一整颗漂浮的星体 */
+  .portal-oval {
+    border-radius: 50%;
+  }
+
+  /* 独石：Escher 式的高窄石碑，顶部微圆 */
+  .portal-monolith {
+    border-radius: 1.25rem 1.25rem var(--radius-card) var(--radius-card);
+  }
+
+  /* 门户内的光斑：跟随悬停轻轻呼吸 */
+  .portal-arch::after,
+  .portal-keyhole::after,
+  .portal-oval::after,
+  .portal-monolith::after {
+    content: '';
+    position: absolute;
+    inset: auto -20% -45% -20%;
+    height: 70%;
+    border-radius: 50%;
+    background: radial-gradient(
+      circle at 50% 50%,
+      color-mix(in oklab, var(--color-dream-400) 34%, transparent) 0%,
+      transparent 68%
+    );
+    opacity: 0.4;
+    pointer-events: none;
+    transform: translateY(10%);
+    transition:
+      opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1),
+      transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .portal-arch:hover::after,
+  .portal-arch:focus-visible::after,
+  .portal-keyhole:hover::after,
+  .portal-keyhole:focus-visible::after,
+  .portal-oval:hover::after,
+  .portal-oval:focus-visible::after,
+  .portal-monolith:hover::after,
+  .portal-monolith:focus-visible::after {
+    opacity: 0.85;
+    transform: translateY(0);
+  }
+
+  /* 荒诞梦：门户在不可能的角度上微微倾倒 */
+  .absurd-tilt,
+  .absurd-tilt-alt {
+    transition: rotate 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  html[data-dream='absurd'] .absurd-tilt {
+    rotate: -1.6deg;
+  }
+  html[data-dream='absurd'] .absurd-tilt-alt {
+    rotate: 1.4deg;
+  }
+
+  /* 幻视分色：悬停时克莱因蓝与酸月黄的 RGB 分离 */
+  .dream-glitch-hover {
+    transition:
+      text-shadow 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+      color 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .dream-glitch-hover:hover,
+  .dream-glitch-hover:focus-visible {
+    text-shadow:
+      -1.5px 0 0 color-mix(in oklab, var(--color-dream-400) 82%, transparent),
+      1.5px 0 0 color-mix(in oklab, var(--color-absurd) 76%, transparent);
+  }
+  html[data-dream='absurd'] .dream-glitch-hover:hover,
+  html[data-dream='absurd'] .dream-glitch-hover:focus-visible {
+    text-shadow:
+      -2.5px 0 0 color-mix(in oklab, var(--color-dream-400) 88%, transparent),
+      2.5px 0 0 color-mix(in oklab, var(--color-absurd) 84%, transparent),
+      0 0 18px color-mix(in oklab, var(--color-blush) 42%, transparent);
+  }
+
+  /* 天体轨道：以内联 SVG 元素为轴心缓慢自转 */
+  .surreal-ring {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: surrealRing 68s linear infinite;
+  }
+  .surreal-ring-slow {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: surrealRing 132s linear infinite reverse;
   }
 
   .prose {
@@ -339,7 +536,7 @@ html.light {
       color: var(--color-dream-500);
       text-underline-offset: 3px;
       &:hover {
-        color: var(--color-dream-600);
+        color: var(--color-dream-400);
       }
       & code {
         color: var(--color-dream-500);
@@ -375,6 +572,27 @@ html.light {
   }
 }
 
+/* ============================================================
+   入场与氛围动效
+   ============================================================ */
+
+/* 入场：逐行上浮 */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(22px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.rise {
+  animation: rise 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* 入场：从模糊到清晰 —— 醒来 */
 @keyframes develop {
   from {
     opacity: 0;
@@ -386,6 +604,10 @@ html.light {
     filter: blur(0);
     transform: none;
   }
+}
+
+.develop {
+  animation: develop 1.5s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 /* 呼吸：梦里唯一在动的东西，8 秒一次 */
@@ -405,7 +627,7 @@ html.light {
   animation: breath 8s ease-in-out infinite;
 }
 
-/* 月光呼吸（播放器柔光，比 breath 更明显）：亮度、大小、位置一起缓慢起伏 */
+/* 月光呼吸：亮度、大小、位置一起缓慢起伏 */
 @keyframes moonPulse {
   0%,
   100% {
@@ -426,12 +648,22 @@ html.light {
   animation: moonPulse 5s ease-in-out infinite;
 }
 
-/* 播放器竖排字母：散乱错位，悬停时缓缓归位（像显影对焦） */
+/* 天体轨道自转 */
+@keyframes surrealRing {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* 播放器竖排字母：散乱错位，悬停时缓缓归位 */
 .music-letter {
   display: block;
   transition:
     transform 0.55s cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 0.55s ease;
+    opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .music-letter:nth-child(1) {
   transform: translateX(5px) rotate(8deg);
@@ -474,12 +706,11 @@ html.light {
   opacity: var(--o, 1);
   transition:
     transform 0.6s cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 0.6s ease;
+    opacity 0.6s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .scatter-v .scatter-char {
   transform: translate3d(var(--dx, 0em), var(--dy, 0em), 0) rotate(var(--rot, 0deg));
 }
-/* 竖排标题在窄屏退回横排：改用上下错位 */
 @media (max-width: 639px) {
   .scatter-v {
     flex-direction: row;
@@ -494,7 +725,7 @@ html.light {
   opacity: 1;
 }
 
-/* 散团字云：字绝对定位，在椭圆内散开；悬停时收拢成竖排一列（可读、不重叠） */
+/* 散团字云 */
 .scatter-cloud {
   position: relative;
   display: block;
@@ -511,15 +742,14 @@ html.light {
   opacity: var(--o, 1);
   transition:
     transform 0.7s cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 0.7s ease;
+    opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1);
 }
-/* 收拢：水平归中、垂直按 --sy 逐字排成一列 */
 .scatter-cloud:not(.scatter-static):hover .scatter-char {
   transform: translate(-50%, calc(-50% + var(--sy, 0em))) rotate(0deg);
   opacity: 1;
 }
 
-/* 字云漂浮：每个字以不同幅度/周期/相位缓慢浮动，悬停（对焦）时定格 */
+/* 字云漂浮 */
 .cloud-float {
   display: block;
   animation: cloudFloat var(--fd, 8s) ease-in-out var(--fdelay, 0s) infinite;
@@ -537,7 +767,7 @@ html.light {
   }
 }
 
-/* 站点标题：每个字符以不同幅度/周期/相位上下漂浮，波浪起伏 */
+/* 站点标题：逐字漂浮 */
 .char-float {
   display: inline-block;
   animation: charFloatY var(--fy-d, 4s) ease-in-out var(--fy-delay, 0s) infinite;
@@ -553,23 +783,11 @@ html.light {
   }
 }
 
-/* 悬停（对焦）时字符归位并定格浮动 */
 .scatter:not(.scatter-static):hover .char-float {
   animation: none;
 }
 
-@keyframes rise {
-  from {
-    opacity: 0;
-    transform: translateY(22px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-/* 音乐播放器：三根音柱呼吸 */
+/* 音乐播放器音柱 */
 @keyframes eq {
   0%,
   100% {
@@ -580,7 +798,7 @@ html.light {
   }
 }
 
-/* 梦雾漂移：极慢、极小幅度，只在余光里感觉得到 */
+/* 梦雾漂移 */
 @keyframes driftA {
   0%,
   100% {
@@ -639,6 +857,9 @@ html.light {
   }
 }
 
+/* ============================================================
+   内容与排版兼容层
+   ============================================================ */
 .task-list-item::before {
   @apply hidden;
 }
@@ -685,8 +906,7 @@ input:-webkit-autofill:focus {
   vertical-align: middle;
 }
 
-/* 滚动显影：正文内容段随滚动进入视口时逐段「对焦」。
-   只对支持 scroll-driven 动画的浏览器生效（Chrome/Safari），其余优雅降级为常显。 */
+/* 滚动显影：正文内容段随滚动进入视口时逐段「对焦」 */
 @supports (animation-timeline: view()) {
   .scroll-reveal,
   .prose > :is(p, h2, h3, h4, figure, blockquote, ul, ol, pre, table) {
@@ -709,10 +929,47 @@ input:-webkit-autofill:focus {
   }
 }
 
+/* ============================================================
+   无障碍：reduced-motion 全面静默
+   ============================================================ */
 @media (prefers-reduced-motion: reduce) {
   .scroll-reveal,
   .char-float,
+  .cloud-float,
+  .rise,
+  .develop,
+  .breath,
+  .moon-pulse,
+  .drift-a,
+  .drift-b,
+  .surreal-ring,
+  .surreal-ring-slow,
+  .music-letter,
   .prose > :is(p, h2, h3, h4, figure, blockquote, ul, ol, pre, table) {
     animation: none !important;
+  }
+
+  .scatter-char,
+  .scatter-cloud .scatter-char,
+  .music-letter,
+  .portal-arch,
+  .portal-keyhole,
+  .portal-oval,
+  .portal-monolith,
+  .entries .entry,
+  .ghost::after,
+  .dream-glitch-hover {
+    transition: none !important;
+  }
+
+  .entries:hover .entry {
+    filter: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  html[data-dream='absurd'] .absurd-tilt,
+  html[data-dream='absurd'] .absurd-tilt-alt {
+    rotate: 0deg;
   }
 }

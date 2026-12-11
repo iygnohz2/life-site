@@ -51,7 +51,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   const tracks = getTracks()
 
   return (
-    <html lang={siteMetadata.language} className="scroll-smooth" suppressHydrationWarning>
+    <html lang={siteMetadata.language} className="dark scroll-smooth" suppressHydrationWarning>
       <link
         rel="apple-touch-icon"
         sizes="76x76"
@@ -70,8 +70,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         href={`${basePath}/static/favicons/favicon-16x16.png`}
       />
       <link rel="manifest" href={`${basePath}/static/favicons/site.webmanifest`} />
-      <meta name="theme-color" media="(prefers-color-scheme: light)" content="#eef1f7" />
-      <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#070b18" />
+      <meta name="theme-color" content="#04071d" />
       <link rel="alternate" type="application/rss+xml" href={`${basePath}/feed.xml`} />
       <body className="text-ink font-sans antialiased">
         {/* IKB 颜料晕染：全局 SVG 湍流滤镜，供 .ink-blob 引用做有机边缘 */}

@@ -3,21 +3,1364 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>工作台 · DreamLand</title>
-    <link rel="stylesheet" href="/style.css" />
+    <meta name="color-scheme" content="dark" />
+    <title>梦境造物台 · DreamLand Studio</title>
+    <style>
+      /* ============================================================
+         梦境造物台 · DreamLand Studio
+         The Lucid Absurdity · 清醒梦剧场
+         ============================================================ */
+
+      :root {
+        --paper: #04071d;
+        --surface: #091032;
+        --surface-elevated: #0e1846;
+        --ink: #f0f4ff;
+        --ink-2: #a5b4d6;
+        --ink-3: #6e7fa8;
+        --line: rgba(134, 165, 255, 0.16);
+
+        --dream-300: #8ea9ff;
+        --dream-400: #5c82ff;
+        --dream-500: #1b4dff;
+        --dream-600: #002fa7;
+
+        --absurd: #e8ff47;
+        --blush: #ff5e7e;
+        --mist: #6ba1d1;
+
+        --font-serif: "Noto Serif SC", "Songti SC", "STSong", "SimSun", serif;
+        --font-sans: "Inter", "Noto Sans SC", system-ui, -apple-system,
+          "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei",
+          sans-serif;
+        --dl-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas,
+          "Liberation Mono", monospace;
+
+        --dl-ease: cubic-bezier(0.22, 1, 0.36, 1);
+        --dl-radius: 20px;
+        --dl-accent: var(--absurd);
+        --dl-accent-soft: rgba(232, 255, 71, 0.14);
+        --dl-glow-a: rgba(27, 77, 255, 0.3);
+        --dl-glow-b: rgba(232, 255, 71, 0.07);
+
+        --dl-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5l5-5' fill='none' stroke='%238ea9ff' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+      }
+
+      /* 荒诞梦：同一张夜色，换一枚月亮 */
+      html[data-dream="absurd"] {
+        --paper: #05061c;
+        --surface: #0a0f33;
+        --surface-elevated: #111a4d;
+        --dl-accent: var(--blush);
+        --dl-accent-soft: rgba(255, 94, 126, 0.16);
+        --dl-glow-a: rgba(255, 94, 126, 0.26);
+        --dl-glow-b: rgba(255, 94, 126, 0.09);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html {
+        height: 100%;
+        scroll-behavior: smooth;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100%;
+        background-color: var(--paper);
+        background-image: radial-gradient(
+            1100px 680px at 86% -14%,
+            var(--dl-glow-a),
+            transparent 62%
+          ),
+          radial-gradient(
+            860px 600px at 4% 106%,
+            var(--dl-glow-b),
+            transparent 60%
+          );
+        background-attachment: fixed;
+        color: var(--ink);
+        font-family: var(--font-sans);
+        font-size: 14px;
+        line-height: 1.7;
+        font-variant-numeric: tabular-nums;
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+      }
+
+      ::selection {
+        background: var(--dream-500);
+        color: #ffffff;
+      }
+
+      ::-webkit-scrollbar {
+        width: 10px;
+        height: 10px;
+      }
+
+      ::-webkit-scrollbar-track {
+        background: transparent;
+      }
+
+      ::-webkit-scrollbar-thumb {
+        background: rgba(134, 165, 255, 0.22);
+        border-radius: 999px;
+        border: 3px solid transparent;
+        background-clip: content-box;
+      }
+
+      ::-webkit-scrollbar-thumb:hover {
+        background: rgba(142, 169, 255, 0.42);
+        background-clip: content-box;
+      }
+
+      /* ---------------- Layout ---------------- */
+
+      .layout {
+        display: grid;
+        grid-template-columns: 278px minmax(0, 1fr);
+        min-height: 100vh;
+        min-height: 100dvh;
+        min-width: 0;
+      }
+
+      aside {
+        position: sticky;
+        top: 0;
+        align-self: start;
+        height: 100vh;
+        height: 100dvh;
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+        padding: 28px 20px 22px;
+        border-right: 1px solid var(--line);
+        background: linear-gradient(
+          180deg,
+          rgba(9, 16, 50, 0.92),
+          rgba(4, 7, 29, 0.96)
+        );
+        backdrop-filter: blur(16px);
+        -webkit-backdrop-filter: blur(16px);
+      }
+
+      main {
+        min-width: 0;
+        padding-bottom: 96px;
+        overflow-x: hidden; /* fallback */
+        overflow-x: clip; /* 关键：不会创建滚动容器，保持 .topbar 的 position: sticky 生效 */
+      }
+
+      /* ---------------- Brand ---------------- */
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 2px 6px 4px;
+      }
+
+      .brand .mark {
+        flex: 0 0 auto;
+        width: 40px;
+        height: 40px;
+        color: var(--dream-300);
+        filter: drop-shadow(0 6px 18px rgba(27, 77, 255, 0.42));
+      }
+
+      .brand .brand-text {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        min-width: 0;
+      }
+
+      .brand .brand-name {
+        font-family: var(--font-serif);
+        font-size: 14px;
+        font-weight: 600;
+        letter-spacing: 0.01em;
+        line-height: 1.3;
+        color: var(--ink);
+        white-space: nowrap;
+      }
+
+      .brand .brand-sub {
+        font-family: var(--font-sans);
+        font-size: 13px;
+        font-weight: 500;
+        letter-spacing: 0.16em;
+        color: var(--ink-3);
+        line-height: 1.4;
+      }
+
+      /* ---------------- Nav ---------------- */
+
+      #nav {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        min-width: 0;
+        max-width: 100%;
+      }
+
+      #nav button {
+        appearance: none;
+        -webkit-appearance: none;
+        display: flex;
+        align-items: center;
+        gap: 11px;
+        width: 100%;
+        margin: 0;
+        padding: 11px 13px;
+        border: 1px solid transparent;
+        border-radius: 13px;
+        background: transparent;
+        color: var(--ink-2);
+        font-family: var(--font-sans);
+        font-size: 14px;
+        font-weight: 500;
+        letter-spacing: 0.02em;
+        text-align: left;
+        cursor: pointer;
+        transition: color 0.28s var(--dl-ease),
+          background-color 0.28s var(--dl-ease),
+          border-color 0.28s var(--dl-ease),
+          box-shadow 0.28s var(--dl-ease), transform 0.28s var(--dl-ease);
+      }
+
+      #nav button svg {
+        flex: 0 0 auto;
+        width: 16px;
+        height: 16px;
+        color: var(--ink-3);
+        transition: color 0.28s var(--dl-ease),
+          transform 0.4s var(--dl-ease);
+      }
+
+      #nav button:hover {
+        color: var(--ink);
+        background: rgba(92, 130, 255, 0.1);
+        border-color: var(--line);
+      }
+
+      #nav button:hover svg {
+        color: var(--dream-300);
+        transform: translateY(-1px);
+      }
+
+      #nav button.active {
+        color: var(--ink);
+        background: linear-gradient(
+          100deg,
+          rgba(27, 77, 255, 0.36),
+          rgba(27, 77, 255, 0.1)
+        );
+        border-color: rgba(142, 169, 255, 0.34);
+        box-shadow: 0 14px 30px -22px rgba(27, 77, 255, 1),
+          inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      }
+
+      #nav button.active svg {
+        color: var(--dl-accent);
+      }
+
+      .foot {
+        margin-top: auto;
+        padding-top: 16px;
+        border-top: 1px solid var(--line);
+        color: var(--ink-3);
+        font-size: 13px;
+        line-height: 1.95;
+        letter-spacing: 0.01em;
+      }
+
+      .foot a {
+        color: var(--dream-300);
+        text-decoration: none;
+        border-bottom: 1px solid rgba(142, 169, 255, 0.34);
+        transition: color 0.28s var(--dl-ease),
+          border-color 0.28s var(--dl-ease);
+      }
+
+      .foot a:hover {
+        color: var(--dl-accent);
+        border-color: var(--dl-accent);
+      }
+
+      /* ---------------- Topbar ---------------- */
+
+      .topbar {
+        position: sticky;
+        top: 0;
+        z-index: 30;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 15px 34px;
+        border-bottom: 1px solid var(--line);
+        background: rgba(4, 7, 29, 0.78);
+        backdrop-filter: blur(18px);
+        -webkit-backdrop-filter: blur(18px);
+      }
+
+      .status {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-right: auto;
+        min-width: 0;
+        font-size: 13.5px;
+        color: var(--ink-2);
+        letter-spacing: 0.01em;
+      }
+
+      .dot {
+        flex: 0 0 auto;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--ink-3);
+        box-shadow: 0 0 0 4px rgba(110, 127, 168, 0.12);
+        transition: background-color 0.42s var(--dl-ease),
+          box-shadow 0.42s var(--dl-ease);
+      }
+
+      .dot.on,
+      .dot.ok,
+      .dot.live,
+      .dot.running,
+      .dot.up {
+        background: var(--absurd);
+        box-shadow: 0 0 0 4px rgba(232, 255, 71, 0.16),
+          0 0 16px rgba(232, 255, 71, 0.5);
+      }
+
+      .dot.off,
+      .dot.error,
+      .dot.down {
+        background: var(--blush);
+        box-shadow: 0 0 0 4px rgba(255, 94, 126, 0.16);
+      }
+
+      /* ---------------- Buttons ---------------- */
+
+      .btn {
+        appearance: none;
+        -webkit-appearance: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        padding: 9px 17px;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        background: var(--surface);
+        color: var(--ink);
+        font-family: var(--font-sans);
+        font-size: 13.5px;
+        font-weight: 500;
+        letter-spacing: 0.02em;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: background-color 0.3s var(--dl-ease),
+          border-color 0.3s var(--dl-ease), color 0.3s var(--dl-ease),
+          box-shadow 0.3s var(--dl-ease), transform 0.3s var(--dl-ease);
+      }
+
+      .btn:hover {
+        background: var(--surface-elevated);
+        border-color: rgba(142, 169, 255, 0.4);
+        transform: translateY(-1px);
+      }
+
+      .btn:active {
+        transform: translateY(0);
+      }
+
+      .btn:focus-visible {
+        outline: none;
+        box-shadow: 0 0 0 3px rgba(27, 77, 255, 0.42);
+      }
+
+      .btn.primary {
+        border-color: rgba(142, 169, 255, 0.45);
+        background: linear-gradient(135deg, var(--dream-500), var(--dream-600));
+        color: #ffffff;
+        box-shadow: 0 18px 34px -22px rgba(27, 77, 255, 1),
+          inset 0 1px 0 rgba(255, 255, 255, 0.16);
+      }
+
+      .btn.primary:hover {
+        background: linear-gradient(135deg, #2f60ff, var(--dream-600));
+        box-shadow: 0 22px 40px -22px rgba(27, 77, 255, 1),
+          inset 0 1px 0 rgba(255, 255, 255, 0.2);
+      }
+
+      .btn.ghost {
+        background: transparent;
+        color: var(--ink-2);
+      }
+
+      .btn.ghost:hover {
+        background: rgba(92, 130, 255, 0.12);
+        color: var(--ink);
+        border-color: rgba(142, 169, 255, 0.34);
+      }
+
+      /* 梦境模式开关 */
+      .dream-toggle {
+        appearance: none;
+        -webkit-appearance: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 7px 14px 7px 11px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: rgba(14, 24, 70, 0.7);
+        color: var(--ink-2);
+        font-family: var(--font-sans);
+        font-size: 13px;
+        font-weight: 500;
+        letter-spacing: 0.06em;
+        cursor: pointer;
+        transition: color 0.3s var(--dl-ease),
+          background-color 0.3s var(--dl-ease),
+          border-color 0.3s var(--dl-ease), box-shadow 0.3s var(--dl-ease);
+      }
+
+      .dream-toggle svg {
+        width: 15px;
+        height: 15px;
+        color: var(--dl-accent);
+        transition: color 0.35s var(--dl-ease),
+          transform 0.6s var(--dl-ease);
+      }
+
+      .dream-toggle:hover {
+        color: var(--ink);
+        background: rgba(27, 77, 255, 0.18);
+        border-color: rgba(142, 169, 255, 0.42);
+      }
+
+      .dream-toggle:hover svg {
+        transform: rotate(-14deg);
+      }
+
+      .dream-toggle[aria-pressed="true"] {
+        color: var(--ink);
+        background: rgba(255, 94, 126, 0.14);
+        border-color: rgba(255, 94, 126, 0.5);
+        box-shadow: 0 0 0 3px rgba(255, 94, 126, 0.1);
+      }
+
+      .dream-toggle[aria-pressed="true"] svg {
+        transform: rotate(-28deg) scale(1.06);
+      }
+
+      .dream-toggle:focus-visible {
+        outline: none;
+        box-shadow: 0 0 0 3px rgba(27, 77, 255, 0.42);
+      }
+
+      /* ---------------- Panels ---------------- */
+
+      .panel {
+        display: none;
+        max-width: 1020px;
+        padding: 42px 34px 0;
+        min-width: 0;
+      }
+
+      .panel.active {
+        display: block;
+        animation: dl-rise 0.55s var(--dl-ease) both;
+      }
+
+      @keyframes dl-rise {
+        from {
+          opacity: 0;
+          transform: translateY(12px);
+        }
+        to {
+          opacity: 1;
+          transform: none;
+        }
+      }
+
+      .panel-head {
+        margin-bottom: 28px;
+      }
+
+      .panel h1 {
+        margin: 0;
+        font-family: var(--font-serif);
+        font-size: clamp(26px, 2.6vw, 34px);
+        font-weight: 600;
+        letter-spacing: 0.02em;
+        line-height: 1.32;
+        color: var(--ink);
+      }
+
+      .panel h1::after {
+        content: "";
+        display: block;
+        width: 46px;
+        height: 2px;
+        margin-top: 14px;
+        border-radius: 2px;
+        background: linear-gradient(90deg, var(--dl-accent), var(--dream-400));
+      }
+
+      .lead {
+        margin: 14px 0 0;
+        max-width: 62ch;
+        font-size: 13.5px;
+        line-height: 1.95;
+        color: var(--ink-2);
+      }
+
+      .sub {
+        margin: 12px 0 22px;
+        max-width: 66ch;
+        font-size: 13.5px;
+        line-height: 1.95;
+        color: var(--ink-2);
+      }
+
+      .section-title {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin: 36px 0 14px;
+        font-family: var(--font-serif);
+        font-size: 16px;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        color: var(--ink);
+      }
+
+      .section-title::before {
+        content: "";
+        flex: 0 0 auto;
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--dl-accent);
+        box-shadow: 0 0 0 3px var(--dl-accent-soft);
+      }
+
+      /* ---------------- Glass cards ---------------- */
+
+      .vault-card,
+      .atelier-card {
+        position: relative;
+        margin-top: 26px;
+        padding: 24px;
+        border: 1px solid var(--line);
+        border-radius: var(--dl-radius);
+        background: linear-gradient(
+          160deg,
+          rgba(14, 24, 70, 0.88),
+          rgba(9, 16, 50, 0.7)
+        );
+        box-shadow: 0 40px 80px -56px rgba(0, 0, 0, 0.95),
+          inset 0 1px 0 rgba(255, 255, 255, 0.045);
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+        overflow: hidden;
+      }
+
+      .vault-card::before,
+      .atelier-card::before {
+        content: "";
+        position: absolute;
+        inset: 0 0 auto 0;
+        height: 1px;
+        background: linear-gradient(
+          90deg,
+          transparent,
+          rgba(142, 169, 255, 0.55),
+          transparent
+        );
+        opacity: 0.7;
+        pointer-events: none;
+      }
+
+      .vault-card::after {
+        content: "";
+        position: absolute;
+        top: -170px;
+        right: -150px;
+        width: 340px;
+        height: 340px;
+        border-radius: 50%;
+        background: radial-gradient(
+          circle,
+          rgba(27, 77, 255, 0.34),
+          transparent 68%
+        );
+        pointer-events: none;
+      }
+
+      html[data-dream="absurd"] .vault-card::after {
+        background: radial-gradient(
+          circle,
+          rgba(255, 94, 126, 0.26),
+          transparent 68%
+        );
+      }
+
+      .vault-head {
+        position: relative;
+        z-index: 1;
+        margin-bottom: 18px;
+      }
+
+      .vault-card .section-title {
+        margin: 0 0 6px;
+      }
+
+      .vault-card .lead {
+        margin: 0;
+        font-size: 13.5px;
+        color: var(--ink-3);
+        max-width: 56ch;
+      }
+
+      /* ---------------- Forms ---------------- */
+
+      .form {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 16px;
+      }
+
+      .field {
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+        min-width: 0;
+      }
+
+      .field.wide {
+        grid-column: 1 / -1;
+      }
+
+      .cap {
+        font-family: var(--font-sans);
+        font-size: 13px;
+        font-weight: 500;
+        letter-spacing: 0.03em;
+        color: var(--ink-3);
+      }
+
+      input,
+      select,
+      textarea {
+        width: 100%;
+        min-width: 0;
+        margin: 0;
+        padding: 10px 13px;
+        border: 1px solid var(--line);
+        border-radius: 11px;
+        background-color: rgba(4, 7, 29, 0.68);
+        color: var(--ink);
+        font-family: var(--font-sans);
+        font-size: 13.5px;
+        line-height: 1.6;
+        font-variant-numeric: tabular-nums;
+        outline: none;
+        transition: border-color 0.28s var(--dl-ease),
+          background-color 0.28s var(--dl-ease),
+          box-shadow 0.28s var(--dl-ease);
+      }
+
+      input::placeholder,
+      textarea::placeholder {
+        color: var(--ink-3);
+        opacity: 1;
+      }
+
+      input:hover,
+      select:hover,
+      textarea:hover {
+        border-color: rgba(142, 169, 255, 0.3);
+      }
+
+      input:focus,
+      select:focus,
+      textarea:focus {
+        border-color: var(--dream-400);
+        background-color: rgba(9, 16, 50, 0.94);
+        box-shadow: 0 0 0 3px rgba(27, 77, 255, 0.22);
+      }
+
+      /* 原生箭头一律移除，只留一枚自定义 chevron（暗色主题） */
+      select,
+      .tbl select {
+        appearance: none !important;
+        -webkit-appearance: none !important;
+        -moz-appearance: none !important;
+        padding-right: 34px;
+        cursor: pointer;
+        background-image: var(--dl-chevron);
+        background-repeat: no-repeat;
+        background-position: right 12px center;
+        background-size: 11px 8px;
+        text-overflow: ellipsis;
+      }
+
+      .tbl select {
+        padding-right: 28px;
+        background-position: right 9px center;
+        background-size: 10px 7px;
+        white-space: nowrap;
+      }
+
+      select::-ms-expand {
+        display: none;
+      }
+
+      select option {
+        background: #091032;
+        color: #f0f4ff;
+      }
+
+      html[data-dream="absurd"] select option {
+        background: #0a0f33;
+        color: #f0f4ff;
+      }
+
+      input[type="date"],
+      input[type="time"] {
+        color-scheme: dark;
+        cursor: text;
+      }
+
+      input[type="password"] {
+        letter-spacing: 0.14em;
+      }
+
+      .editor {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 16px;
+      }
+
+      #f-body {
+        font-family: var(--dl-mono);
+        font-size: 13.5px;
+        line-height: 1.85;
+        min-height: 330px;
+        resize: vertical;
+        tab-size: 2;
+      }
+
+      .preview {
+        min-height: 330px;
+        max-height: 560px;
+        overflow: auto;
+        padding: 16px 18px;
+        border: 1px solid var(--line);
+        border-radius: 11px;
+        background: rgba(4, 7, 29, 0.55);
+        color: var(--ink-2);
+        font-size: 13.5px;
+        line-height: 1.9;
+        word-break: break-word;
+      }
+
+      .preview h1,
+      .preview h2,
+      .preview h3,
+      .preview h4 {
+        margin: 18px 0 10px;
+        font-family: var(--font-serif);
+        font-weight: 600;
+        line-height: 1.4;
+        color: var(--ink);
+      }
+
+      .preview h1 {
+        font-size: 22px;
+      }
+
+      .preview h2 {
+        font-size: 18px;
+      }
+
+      .preview h3,
+      .preview h4 {
+        font-size: 16px;
+      }
+
+      .preview p {
+        margin: 0 0 12px;
+      }
+
+      .preview a {
+        color: var(--dream-300);
+        text-decoration: none;
+        border-bottom: 1px solid rgba(142, 169, 255, 0.4);
+      }
+
+      .preview blockquote {
+        margin: 14px 0;
+        padding: 8px 0 8px 16px;
+        border-left: 2px solid var(--dl-accent);
+        color: var(--ink-2);
+        font-family: var(--font-serif);
+        font-style: italic;
+      }
+
+      .preview ul,
+      .preview ol {
+        margin: 0 0 12px;
+        padding-left: 22px;
+      }
+
+      .preview li {
+        margin: 4px 0;
+      }
+
+      .preview code {
+        padding: 1px 6px;
+        border-radius: 6px;
+        background: rgba(27, 77, 255, 0.2);
+        font-family: var(--dl-mono);
+        font-size: 13px;
+        color: var(--dream-300);
+      }
+
+      .preview pre {
+        padding: 14px;
+        border-radius: 12px;
+        background: rgba(4, 7, 29, 0.85);
+        border: 1px solid var(--line);
+        overflow: auto;
+      }
+
+      .preview pre code {
+        background: transparent;
+        padding: 0;
+      }
+
+      .preview img {
+        max-width: 100%;
+        border-radius: 12px;
+      }
+
+      .preview hr {
+        border: 0;
+        border-top: 1px solid var(--line);
+        margin: 20px 0;
+      }
+
+      /* ---------------- Photo drop ---------------- */
+
+      .post-photos-wrap {
+        margin-top: 16px;
+      }
+
+      .post-photos {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-bottom: 12px;
+      }
+
+      .post-photos:empty {
+        display: none;
+      }
+
+      .post-photos img {
+        width: 96px;
+        height: 96px;
+        object-fit: cover;
+        border-radius: 12px;
+        border: 1px solid var(--line);
+      }
+
+      .drop {
+        padding: 26px 20px;
+        border: 1.5px dashed rgba(142, 169, 255, 0.34);
+        border-radius: 14px;
+        background: rgba(27, 77, 255, 0.05);
+        color: var(--ink-3);
+        font-size: 13.5px;
+        text-align: center;
+        cursor: pointer;
+        transition: border-color 0.3s var(--dl-ease),
+          background-color 0.3s var(--dl-ease), color 0.3s var(--dl-ease);
+      }
+
+      .drop p {
+        margin: 0;
+      }
+
+      .drop.small {
+        padding: 20px 16px;
+      }
+
+      .drop:hover,
+      .drop.over,
+      .drop.dragover,
+      .drop.is-over {
+        border-color: var(--dl-accent);
+        background: var(--dl-accent-soft);
+        color: var(--ink);
+      }
+
+      /* ---------------- Actions ---------------- */
+
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px;
+        margin-top: 22px;
+      }
+
+      .actions input {
+        width: auto;
+        flex: 0 1 auto;
+      }
+
+      #dk-password {
+        max-width: 260px;
+      }
+
+      #commit-msg {
+        max-width: 340px;
+      }
+
+      .hint {
+        display: block;
+        margin-top: 10px;
+        font-size: 13px;
+        line-height: 1.8;
+        color: var(--ink-3);
+        letter-spacing: 0.01em;
+      }
+
+      .actions .hint {
+        margin-top: 0;
+        flex: 1 1 160px;
+      }
+
+      .hint:empty {
+        display: none;
+      }
+
+      /* ---------------- Generated containers ---------------- */
+
+      .stats {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+        gap: 14px;
+        margin-top: 4px;
+        min-width: 0;
+      }
+
+      .list {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        min-width: 0;
+      }
+
+      /* 时间戳永不换行 */
+      .row .date {
+        display: inline-block;
+        white-space: nowrap;
+        width: 124px;
+        flex: none;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .gallery {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(196px, 1fr));
+        gap: 14px;
+      }
+
+      .gallery img {
+        display: block;
+        width: 100%;
+        height: auto;
+        border-radius: 12px;
+      }
+
+      .tbl {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        margin-top: 4px;
+      }
+
+      .files {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        margin-top: 22px;
+      }
+
+      .files:empty {
+        display: none;
+      }
+
+      .log {
+        margin-top: 8px;
+        padding: 16px 18px;
+        max-height: 340px;
+        overflow: auto;
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        background: rgba(4, 7, 29, 0.86);
+        color: var(--ink-2);
+        font-family: var(--dl-mono);
+        font-size: 13px;
+        line-height: 1.85;
+        white-space: pre-wrap;
+        word-break: break-word;
+      }
+
+      /* ---------------- Responsive ---------------- */
+
+      @media (max-width: 1080px) {
+        .form {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+      }
+
+      @media (max-width: 960px) {
+        .layout {
+          grid-template-columns: minmax(0, 1fr);
+        }
+
+        aside {
+          position: static;
+          height: auto;
+          gap: 16px;
+          padding: 18px;
+          border-right: 0;
+          border-bottom: 1px solid var(--line);
+        }
+
+        .brand {
+          padding: 0;
+        }
+
+        #nav {
+          flex-direction: row;
+          gap: 8px;
+          overflow-x: auto;
+          padding-bottom: 4px;
+          scrollbar-width: thin;
+        }
+
+        #nav button {
+          width: auto;
+          flex: 0 0 auto;
+          white-space: nowrap;
+          padding: 9px 13px;
+        }
+
+        .foot {
+          margin-top: 0;
+          padding-top: 12px;
+        }
+
+        .topbar {
+          padding: 12px 18px;
+        }
+
+        .panel {
+          padding: 28px 18px 0;
+        }
+
+        .editor {
+          grid-template-columns: minmax(0, 1fr);
+        }
+
+        .preview {
+          max-height: 420px;
+        }
+      }
+
+      /* 手机：导航贴左可横滑、表格独立横向滚动，绝不撑破 body */
+      @media (max-width: 860px) {
+        aside nav {
+          justify-content: flex-start;
+          overflow-x: auto;
+          scrollbar-width: none;
+          -webkit-overflow-scrolling: touch;
+          max-width: 100%;
+          min-width: 0;
+        }
+
+        aside nav::-webkit-scrollbar {
+          display: none;
+        }
+
+        aside nav button {
+          flex: 0 0 auto;
+        }
+
+        .tbl {
+          overflow-x: auto;
+          max-width: 100%;
+          -webkit-overflow-scrolling: touch;
+          scrollbar-width: thin;
+        }
+
+        .tbl .tbl-head,
+        .tbl .tbl-row {
+          min-width: 560px;
+        }
+
+        .actions input {
+          flex: 1 1 100%;
+          max-width: 100%;
+        }
+      }
+
+      @media (max-width: 620px) {
+        .form {
+          grid-template-columns: minmax(0, 1fr);
+        }
+
+        .status {
+          font-size: 13px;
+        }
+
+        .vault-card,
+        .atelier-card {
+          padding: 18px;
+          border-radius: 16px;
+        }
+      }
+
+      /* ---------------- Reduced motion ---------------- */
+
+      @media (prefers-reduced-motion: reduce) {
+        html {
+          scroll-behavior: auto;
+        }
+
+        *,
+        *::before,
+        *::after {
+          animation-duration: 0.001ms !important;
+          animation-iteration-count: 1 !important;
+          transition-duration: 0.001ms !important;
+        }
+
+        #nav button:hover svg,
+        .btn:hover,
+        .dream-toggle:hover svg {
+          transform: none;
+        }
+      }
+    </style>
   </head>
   <body>
     <div class="layout">
       <aside>
-        <div class="brand">iygnohz&rsquo;s DreamLand<span>STUDIO</span></div>
+        <div class="brand">
+          <svg
+            class="mark"
+            viewBox="0 0 40 40"
+            fill="none"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <path
+              d="M8 33V20a12 12 0 0 1 24 0v13"
+              stroke="currentColor"
+              stroke-width="1.3"
+              stroke-linecap="round"
+              opacity="0.55"
+            />
+            <path
+              d="M8 33h24"
+              stroke="currentColor"
+              stroke-width="1.3"
+              stroke-linecap="round"
+              opacity="0.35"
+            />
+            <g transform="translate(9.6 9.6) scale(0.87)">
+              <path
+                d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"
+                fill="var(--absurd)"
+                opacity="0.92"
+              />
+            </g>
+          </svg>
+          <span class="brand-text">
+            <span class="brand-name">iygnohz's DreamLand</span>
+            <span class="brand-sub">梦境造物台</span>
+          </span>
+        </div>
 
         <nav id="nav">
-          <button data-tab="overview" class="active">概览<small>OVERVIEW</small></button>
-          <button data-tab="write">写日记<small>WRITE</small></button>
-          <button data-tab="photos">照片<small>PHOTOS</small></button>
-          <button data-tab="books">书架<small>BOOKS</small></button>
-          <button data-tab="places">行程<small>PLACES</small></button>
-          <button data-tab="publish">发布<small>PUBLISH</small></button>
+          <button data-tab="overview" class="active">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <rect
+                x="3.2"
+                y="3.2"
+                width="7.2"
+                height="7.2"
+                rx="1.8"
+                stroke="currentColor"
+                stroke-width="1.6"
+              />
+              <rect
+                x="13.6"
+                y="3.2"
+                width="7.2"
+                height="7.2"
+                rx="1.8"
+                stroke="currentColor"
+                stroke-width="1.6"
+              />
+              <rect
+                x="3.2"
+                y="13.6"
+                width="7.2"
+                height="7.2"
+                rx="1.8"
+                stroke="currentColor"
+                stroke-width="1.6"
+              />
+              <rect
+                x="13.6"
+                y="13.6"
+                width="7.2"
+                height="7.2"
+                rx="1.8"
+                stroke="currentColor"
+                stroke-width="1.6"
+              />
+            </svg>
+            概览
+          </button>
+
+          <button data-tab="write">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path
+                d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7.5 18.5 3.5 20l1.5-4L16.5 3.5z"
+                stroke="currentColor"
+                stroke-width="1.6"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+              <path
+                d="M14.5 20H21"
+                stroke="currentColor"
+                stroke-width="1.6"
+                stroke-linecap="round"
+                opacity="0.6"
+              />
+            </svg>
+            写日记
+          </button>
+
+          <button data-tab="photos">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <rect
+                x="3"
+                y="4"
+                width="18"
+                height="16"
+                rx="2.6"
+                stroke="currentColor"
+                stroke-width="1.6"
+              />
+              <circle
+                cx="8.4"
+                cy="9.6"
+                r="1.7"
+                stroke="currentColor"
+                stroke-width="1.5"
+              />
+              <path
+                d="M21 16.2 15.4 11 6 20"
+                stroke="currentColor"
+                stroke-width="1.6"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+            </svg>
+            照片
+          </button>
+
+          <button data-tab="books">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path
+                d="M12 6.6C10.4 5 8.4 4.4 3.8 4.4v13c4.6 0 6.6.6 8.2 2.2 1.6-1.6 3.6-2.2 8.2-2.2v-13c-4.6 0-6.6.6-8.2 2.2Z"
+                stroke="currentColor"
+                stroke-width="1.6"
+                stroke-linejoin="round"
+              />
+              <path
+                d="M12 6.6v13"
+                stroke="currentColor"
+                stroke-width="1.6"
+                stroke-linecap="round"
+                opacity="0.6"
+              />
+            </svg>
+            书架
+          </button>
+
+          <button data-tab="places">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path
+                d="M12 21s7-6.3 7-11a7 7 0 1 0-14 0c0 4.7 7 11 7 11Z"
+                stroke="currentColor"
+                stroke-width="1.6"
+                stroke-linejoin="round"
+              />
+              <circle
+                cx="12"
+                cy="10"
+                r="2.6"
+                stroke="currentColor"
+                stroke-width="1.6"
+              />
+            </svg>
+            行程
+          </button>
+
+          <button data-tab="publish">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path
+                d="M12 16V4"
+                stroke="currentColor"
+                stroke-width="1.6"
+                stroke-linecap="round"
+              />
+              <path
+                d="M7 8.5 12 3.5l5 5"
+                stroke="currentColor"
+                stroke-width="1.6"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+              <path
+                d="M4 16.5v2.5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2.5"
+                stroke="currentColor"
+                stroke-width="1.6"
+                stroke-linecap="round"
+              />
+            </svg>
+            发布
+          </button>
         </nav>
 
         <div class="foot">
@@ -32,109 +1375,177 @@
             <span class="dot" id="site-dot"></span>
             <span id="site-text">网站状态读取中…</span>
           </div>
-          <button class="btn ghost" id="site-open" style="display: none">打开网站</button>
+
+          <button
+            class="dream-toggle"
+            id="dream-toggle"
+            type="button"
+            aria-pressed="false"
+            title="在浅梦与荒诞梦之间切换"
+          >
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path
+                d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"
+                stroke="currentColor"
+                stroke-width="1.7"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+            </svg>
+            <span id="dream-toggle-label">浅梦</span>
+          </button>
+
+          <button class="btn ghost" id="site-open" style="display: none">
+            打开网站
+          </button>
           <button class="btn" id="site-toggle">启动网站</button>
         </div>
 
         <!-- 概览 -->
         <section class="panel active" id="panel-overview">
-          <p class="eyebrow">OVERVIEW</p>
-          <h1>概览</h1>
+          <header class="panel-head">
+            <h1>概览</h1>
+            <p class="lead">
+              今夜的工作台。所有改动都只发生在你的本机磁盘上，确认无误后再去<span style="white-space:nowrap">「发布」</span>，把它交给网络。
+            </p>
+          </header>
+
           <div class="stats" id="stats"></div>
+
           <h2 class="section-title">最近改过</h2>
           <div class="list" id="recent"></div>
-          <h2 class="section-title">梦之钥</h2>
-          <p style="color: var(--ink-3); font-size: 12px; margin: 8px 0 0">
-            上锁日记的统一密码，访客输入后才能解开「朦胧的梦」。
-          </p>
-          <div class="actions" style="margin-top: 10px">
-            <input
-              id="dk-password"
-              type="password"
-              placeholder="新的梦之钥（至少 4 位）"
-              style="max-width: 260px"
-            />
-            <button class="btn primary" id="dk-save">更新梦之钥</button>
-            <span class="hint" id="dk-hint"></span>
+
+          <div class="vault-card">
+            <div class="vault-head">
+              <h2 class="section-title">梦之钥</h2>
+              <p class="lead">
+                上锁日记的统一密码，访客输入后才能解开「朦胧的梦」。至少 4 位，只保存在本机。
+              </p>
+            </div>
+            <div class="actions">
+              <input
+                id="dk-password"
+                type="password"
+                placeholder="新的梦之钥（至少 4 位）"
+                autocomplete="new-password"
+              />
+              <button class="btn primary" id="dk-save">更新梦之钥</button>
+              <span class="hint" id="dk-hint"></span>
+            </div>
           </div>
         </section>
 
         <!-- 写日记 -->
         <section class="panel" id="panel-write">
-          <p class="eyebrow">WRITE</p>
-          <h1>写日记</h1>
+          <header class="panel-head">
+            <h1>写日记</h1>
+            <p class="lead">
+              把你记得的梦写下来。左边是文字，右边是它正在变成的样子——支持标题、引用、列表与粗体。
+            </p>
+          </header>
 
-          <div class="form">
-            <div class="field wide">
-              <label class="cap">选一篇来改</label>
-              <select id="post-picker"><option value="">＋ 新建</option></select>
-            </div>
-            <div class="field wide">
-              <label class="cap">标题</label>
-              <input id="f-title" placeholder="今天发生了什么" />
-            </div>
-            <div class="field">
-              <label class="cap">日期</label>
-              <input id="f-date" type="date" />
-            </div>
-            <div class="field">
-              <label class="cap">时间（可留空）</label>
-              <input id="f-time" type="time" />
-            </div>
-            <div class="field">
-              <label class="cap">地点</label>
-              <input id="f-place" placeholder="苏州 · 平江路" />
-            </div>
-            <div class="field">
-              <label class="cap">心情</label>
-              <select id="f-mood">
-                <option value="">（不填）</option>
-                <option>平静</option><option>愉快</option><option>低落</option>
-                <option>疲惫</option><option>兴奋</option><option>恍惚</option><option>思念</option>
-              </select>
-            </div>
-            <div class="field">
-              <label class="cap">天气</label>
-              <select id="f-weather">
-                <option value="">（不填）</option>
-                <option>晴</option><option>多云</option><option>阴</option>
-                <option>雨</option><option>雪</option><option>雾</option><option>风</option>
-              </select>
-            </div>
-            <div class="field">
-              <label class="cap">标签（逗号分隔）</label>
-              <input id="f-tags" placeholder="日常, 吃" />
-            </div>
-            <div class="field">
-              <label class="cap">摘要</label>
-              <input id="f-summary" placeholder="一句话" />
-            </div>
-            <div class="field wide">
-              <label class="cap">权限</label>
-              <select id="f-lock">
-                <option value="">公开 · 所有人可见</option>
-                <option value="locked">上锁 · 需梦之钥</option>
-              </select>
+          <div class="atelier-card">
+            <div class="form">
+              <div class="field wide">
+                <label class="cap" for="post-picker">选一篇来改</label>
+                <select id="post-picker"><option value="">＋ 新建</option></select>
+              </div>
+
+              <div class="field wide">
+                <label class="cap" for="f-title">标题</label>
+                <input id="f-title" placeholder="今天发生了什么" />
+              </div>
+
+              <div class="field">
+                <label class="cap" for="f-date">日期</label>
+                <input id="f-date" type="date" />
+              </div>
+
+              <div class="field">
+                <label class="cap" for="f-time">时间（可留空）</label>
+                <input id="f-time" type="time" />
+              </div>
+
+              <div class="field">
+                <label class="cap" for="f-place">地点</label>
+                <input id="f-place" placeholder="苏州 · 平江路" />
+              </div>
+
+              <div class="field">
+                <label class="cap" for="f-mood">心情</label>
+                <select id="f-mood">
+                  <option value="">（不填）</option>
+                  <option>平静</option>
+                  <option>愉快</option>
+                  <option>低落</option>
+                  <option>疲惫</option>
+                  <option>兴奋</option>
+                  <option>恍惚</option>
+                  <option>思念</option>
+                </select>
+              </div>
+
+              <div class="field">
+                <label class="cap" for="f-weather">天气</label>
+                <select id="f-weather">
+                  <option value="">（不填）</option>
+                  <option>晴</option>
+                  <option>多云</option>
+                  <option>阴</option>
+                  <option>雨</option>
+                  <option>雪</option>
+                  <option>雾</option>
+                  <option>风</option>
+                </select>
+              </div>
+
+              <div class="field">
+                <label class="cap" for="f-tags">标签（逗号分隔）</label>
+                <input id="f-tags" placeholder="日常, 吃" />
+              </div>
+
+              <div class="field wide">
+                <label class="cap" for="f-summary">摘要</label>
+                <input id="f-summary" placeholder="一句话" />
+              </div>
+
+              <div class="field wide">
+                <label class="cap" for="f-lock">权限</label>
+                <select id="f-lock">
+                  <option value="">公开 · 所有人可见</option>
+                  <option value="locked">上锁 · 需梦之钥</option>
+                </select>
+              </div>
             </div>
           </div>
 
-          <div class="editor">
-            <div class="field">
-              <label class="cap">正文（Markdown）</label>
-              <textarea id="f-body" rows="16" placeholder="支持 # 标题、&gt; 引用、- 列表、**粗体**"></textarea>
-            </div>
-            <div class="field">
-              <label class="cap">预览</label>
-              <div class="preview" id="preview"><span style="color: var(--ink-3)">预览会显示在这里</span></div>
+          <div class="atelier-card">
+            <div class="editor">
+              <div class="field">
+                <label class="cap" for="f-body">正文（Markdown）</label>
+                <textarea
+                  id="f-body"
+                  rows="16"
+                  placeholder="支持 # 标题、&gt; 引用、- 列表、**粗体**"
+                ></textarea>
+              </div>
+              <div class="field">
+                <label class="cap" for="preview">预览</label>
+                <div class="preview" id="preview">
+                  <span style="color: var(--ink-3)">预览会显示在这里</span>
+                </div>
+              </div>
             </div>
           </div>
 
-          <div class="field wide post-photos-wrap">
-            <label class="cap">附照片（会同步到相册）</label>
-            <div class="post-photos" id="post-photos"></div>
-            <div class="drop small" id="post-drop">
-              <p id="post-drop-text">把照片拖到这里，或点击添加</p>
-              <input type="file" id="post-file" accept="image/*" multiple hidden />
+          <div class="atelier-card post-photos-wrap">
+            <div class="field wide">
+              <label class="cap" for="post-file">附照片（会同步到相册）</label>
+              <div class="post-photos" id="post-photos"></div>
+              <div class="drop small" id="post-drop">
+                <p id="post-drop-text">把照片拖到这里，或点击添加</p>
+                <input type="file" id="post-file" accept="image/*" multiple hidden />
+              </div>
             </div>
           </div>
 
@@ -147,9 +1558,12 @@
 
         <!-- 照片 -->
         <section class="panel" id="panel-photos">
-          <p class="eyebrow">PHOTOS</p>
-          <h1>照片</h1>
-          <p class="sub">照片请在「写日记」里附上，这里统一管理说明文字、地点和删除。</p>
+          <header class="panel-head">
+            <h1>照片</h1>
+            <p class="lead">
+              照片请在「写日记」里附上，这里统一管理说明文字、地点和删除。
+            </p>
+          </header>
 
           <h2 class="section-title" id="photo-count">已有照片</h2>
           <div class="gallery" id="gallery"></div>
@@ -157,9 +1571,12 @@
 
         <!-- 书架 -->
         <section class="panel" id="panel-books">
-          <p class="eyebrow">BOOKS</p>
-          <h1>书架</h1>
-          <p class="sub">「在读」填进度，「读完」填评分，批注会显示在书脊的详情里。</p>
+          <header class="panel-head">
+            <h1>书架</h1>
+            <p class="lead">
+              「在读」填进度，「读完」填评分，批注会显示在书脊的详情里。
+            </p>
+          </header>
 
           <div class="tbl" id="books-table"></div>
 
@@ -172,9 +1589,12 @@
 
         <!-- 行程 -->
         <section class="panel" id="panel-places">
-          <p class="eyebrow">PLACES</p>
-          <h1>行程</h1>
-          <p class="sub">这里每条都会出现在「足迹」页；日记里填了地点也会自动进去，两者会合并。</p>
+          <header class="panel-head">
+            <h1>行程</h1>
+            <p class="lead">
+              这里每条都会出现在「足迹」页；日记里填了地点也会自动进去，两者会合并。
+            </p>
+          </header>
 
           <div class="tbl" id="trips-table"></div>
 
@@ -187,16 +1607,17 @@
 
         <!-- 发布 -->
         <section class="panel" id="panel-publish">
-          <p class="eyebrow">PUBLISH</p>
-          <h1>发布</h1>
-          <p style="color: var(--ink-2); font-size: 12.5px; line-height: 2; margin-top: 16px">
-            发布 = 提交改动并推到 GitHub，Vercel 自动重新构建，约 1–2 分钟上线。
-          </p>
+          <header class="panel-head">
+            <h1>发布</h1>
+            <p class="lead">
+              发布 = 提交改动并推到 GitHub，Vercel 自动重新构建，约 1–2 分钟上线。
+            </p>
+          </header>
 
           <div class="files" id="files"></div>
 
           <div class="actions">
-            <input id="commit-msg" placeholder="提交说明（可留空）" style="max-width: 320px" />
+            <input id="commit-msg" placeholder="提交说明（可留空）" />
             <button class="btn primary" id="publish">发布</button>
             <button class="btn ghost" id="refresh-git">刷新</button>
           </div>
@@ -209,5 +1630,50 @@
     </div>
 
     <script type="module" src="/app.js"></script>
+
+    <script>
+      (function () {
+        var root = document.documentElement;
+        var btn = document.getElementById("dream-toggle");
+        var label = document.getElementById("dream-toggle-label");
+        var KEY = "dreamland.studio.dream";
+
+        if (!btn || !label) return;
+
+        function isOn() {
+          return root.dataset.dream === "absurd";
+        }
+
+        function apply(on) {
+          if (on) {
+            root.dataset.dream = "absurd";
+          } else {
+            delete root.dataset.dream;
+          }
+          btn.setAttribute("aria-pressed", on ? "true" : "false");
+          label.textContent = on ? "荒诞梦" : "浅梦";
+          btn.title = on ? "切回浅梦" : "切换到荒诞梦";
+        }
+
+        var stored = "light";
+        try {
+          stored = window.localStorage.getItem(KEY) || "light";
+        } catch (e) {
+          stored = "light";
+        }
+
+        apply(stored === "absurd");
+
+        btn.addEventListener("click", function () {
+          var next = !isOn();
+          apply(next);
+          try {
+            window.localStorage.setItem(KEY, next ? "absurd" : "light");
+          } catch (e) {
+            /* 隐私模式下忽略 */
+          }
+        });
+      })();
+    </script>
   </body>
 </html>

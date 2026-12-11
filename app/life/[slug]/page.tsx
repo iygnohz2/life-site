@@ -44,16 +44,6 @@ export async function generateMetadata(props: {
   }
 }
 
-const Meta = ({ label, value }: { label: string; value?: string }) => {
-  if (!value) return null
-  return (
-    <span className="text-ink-3 inline-flex items-baseline gap-1.5 text-[12px] tracking-[0.04em]">
-      <span className="text-[10.5px] tracking-[0.2em] opacity-70">{label}</span>
-      <span className="text-ink-2">{value}</span>
-    </span>
-  )
-}
-
 export default async function LifePost(props: { params: Promise<{ slug: string }> }) {
   const { slug } = await props.params
   const post = getDoc(decodeURI(slug))
@@ -67,32 +57,50 @@ export default async function LifePost(props: { params: Promise<{ slug: string }
   const locked = post.locked === true
   const photos = post.photos?.length ? getPhotosByRefs(post.photos) : []
 
+  const metas = [
+    { label: '心情', value: post.mood },
+    { label: '天气', value: post.weather },
+    { label: '地点', value: post.place },
+  ].filter((m): m is { label: string; value: string } => Boolean(m.value))
+
   const content = (
     <>
-      <h1 className="mt-6 text-[clamp(1.8rem,4.4vw,2.6rem)] leading-[1.35] font-normal tracking-[0.01em]">
+      <h1
+        data-ghost={post.title}
+        className="ghost text-ink mt-6 font-serif text-[clamp(1.9rem,4.6vw,2.7rem)] leading-[1.3] tracking-[0.005em]"
+      >
         {post.title}
       </h1>
 
-      <div className="hairline mt-8 flex flex-wrap items-center gap-x-6 gap-y-2 py-4">
-        <Meta label="心情" value={post.mood} />
-        <Meta label="天气" value={post.weather} />
-        <Meta label="地点" value={post.place} />
-      </div>
+      {metas.length ? (
+        <div className="hairline mt-8 flex flex-wrap items-baseline gap-x-3 gap-y-1.5 py-4 text-[13px]">
+          {metas.map((m, i) => (
+            <span key={m.label} className="inline-flex items-baseline gap-2">
+              {i > 0 ? (
+                <span aria-hidden="true" className="text-ink-3/50">
+                  ·
+                </span>
+              ) : null}
+              <span className="inline-flex items-baseline gap-1.5">
+                <span className="text-ink-3">{m.label}</span>
+                <span className="text-ink-2">{m.value}</span>
+              </span>
+            </span>
+          ))}
+        </div>
+      ) : null}
 
-      <div className="prose prose-neutral dark:prose-invert mt-10 max-w-none leading-[2.05]">
+      <div className="prose prose-neutral dark:prose-invert prose-p:text-[15px] mt-10 max-w-none leading-[2]">
         <MDXLayoutRenderer code={(post as LifeDoc).body.code} components={components} />
       </div>
 
       <PostPhotos photos={photos} />
 
       {post.tags?.length ? (
-        <div className="mt-12 flex flex-wrap gap-2">
+        <div className="hairline mt-12 flex flex-wrap items-baseline gap-x-4 gap-y-2 pt-6">
           {post.tags.map((t) => (
-            <span
-              key={t}
-              className="border-line text-ink-3 rounded-full border px-3 py-1 text-[11.5px] tracking-[0.06em]"
-            >
-              {t}
+            <span key={t} className="text-ink-3 text-[13px] tracking-[0.02em]">
+              #{t}
             </span>
           ))}
         </div>
@@ -105,15 +113,22 @@ export default async function LifePost(props: { params: Promise<{ slug: string }
       <article className="mx-auto max-w-2xl pt-12 sm:pt-16">
         <Link
           href="/life"
-          className="text-ink-3 hover:text-ink mb-10 inline-flex items-center gap-2 text-[12px] tracking-[0.1em] transition-colors"
+          className="text-ink-3 hover:text-ink group mb-10 inline-flex items-center gap-2 text-[13px] transition-colors duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
         >
-          <span aria-hidden>←</span> 生活流
+          <span
+            aria-hidden="true"
+            className="inline-block transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:-translate-x-0.5"
+          >
+            ←
+          </span>
+          生活流
         </Link>
 
-        <div className="text-ink-3 flex items-center gap-3 text-[11.5px] tracking-[0.14em]">
-          <span className="font-mono">{longDateTime(post.date)}</span>
+        <div className="text-ink-3 flex flex-wrap items-center gap-3 text-[13px] tabular-nums">
+          <time dateTime={post.date.replace(' ', 'T')}>{longDateTime(post.date)}</time>
           {!locked ? (
             <span
+              aria-hidden="true"
               className="inline-block h-[5px] w-[5px] rounded-full"
               style={{ background: tone }}
             />
@@ -125,26 +140,46 @@ export default async function LifePost(props: { params: Promise<{ slug: string }
 
         <Interactions targetType="diary" targetId={post.slug} />
 
-        <nav className="hairline mt-16 grid gap-px sm:grid-cols-2">
+        <nav className="hairline mt-20 grid gap-px sm:grid-cols-2">
           {prev ? (
-            <Link href={`/life/${prev.slug}`} className="group py-6">
-              <div className="text-ink-3 text-[11px] tracking-[0.2em]">更早</div>
-              <div className="group-hover:text-dream-500 mt-2 font-serif text-[15px] transition-colors">
+            <Link
+              href={`/life/${prev.slug}`}
+              className="group py-7 pr-4 transition-colors duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
+            >
+              <span className="text-ink-3 group-hover:text-dream-400 flex items-center gap-2 text-[13px] transition-colors duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]">
+                <span
+                  aria-hidden="true"
+                  className="inline-block transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:-translate-x-0.5"
+                >
+                  ←
+                </span>
+                更早的梦
+              </span>
+              <span className="text-ink-2 group-hover:text-dream-400 mt-2 block font-serif text-[15px] leading-snug transition-colors duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]">
                 <DreamNavTitle title={prev.title} locked={prev.locked} />
-              </div>
+              </span>
             </Link>
           ) : (
-            <div />
+            <div aria-hidden="true" className="hidden sm:block" />
           )}
+
           {next ? (
-            <Link href={`/life/${next.slug}`} className="group py-6 sm:text-right">
-              <div className="text-ink-3 text-[11px] tracking-[0.2em]">更新</div>
-              <div className="group-hover:text-dream-500 mt-2 font-serif text-[15px] transition-colors">
+            <Link href={`/life/${next.slug}`} className="group py-7 sm:pl-4 sm:text-right">
+              <span className="text-ink-3 group-hover:text-dream-400 flex items-center gap-2 text-[13px] transition-colors duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] sm:justify-end">
+                更新的梦
+                <span
+                  aria-hidden="true"
+                  className="inline-block transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-0.5"
+                >
+                  →
+                </span>
+              </span>
+              <span className="text-ink-2 group-hover:text-dream-400 mt-2 block font-serif text-[15px] leading-snug transition-colors duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]">
                 <DreamNavTitle title={next.title} locked={next.locked} />
-              </div>
+              </span>
             </Link>
           ) : (
-            <div />
+            <div aria-hidden="true" className="hidden sm:block" />
           )}
         </nav>
       </article>
